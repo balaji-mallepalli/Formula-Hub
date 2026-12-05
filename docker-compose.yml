@@ -1,0 +1,16 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: f1hub-db
+    environment:
+      POSTGRES_USER: f1hub
+      POSTGRES_PASSWORD: f1hub
+      POSTGRES_DB: f1hub
+    ports:
+      - "5433:5432" # 5433 on your PC, so it doesn't clash with other Postgres containers
+    volumes:
+      - f1hub-pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  f1hub-pgdata:

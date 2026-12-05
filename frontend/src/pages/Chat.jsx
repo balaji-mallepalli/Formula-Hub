@@ -1,0 +1,184 @@
+import { useEffect, useRef, useState } from 'react'
+import { streamChat } from '../api'
+import Answer from '../components/Answer'
+
+const STARTERS = [
+  'Who won the last race?',
+  'Can anyone still catch the championship leader?',
+  'How many points does the winner of a sprint get?',
+  'What is the minimum weight of a 2026 F1 car?',
+]
+
+export default function Chat() {
+  // Each message: { role: "user" | "assistant", content, steps?, sources?, error?, streaming? }
+  const [messages, setMessages] = useState([])
+  const [input, setInput] = useState('')
+  const busy = messages.at(-1)?.streaming
+  const bottomRef = useRef(null)
+  const inputRef = useRef(null)
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+  }, [messages])
+
+  // Update the last (assistant) message while its answer streams in
+  const updateLast = (change) =>
+    setMessages((msgs) => [...msgs.slice(0, -1), { ...msgs.at(-1), ...change(msgs.at(-1)) }])
+
+  async function ask(question) {
+    question = question.trim()
+    if (!question || busy) return
+    // Earlier turns give the model context for follow-up questions
+    const history = messages
+      .filter((m) => !m.error)
+      .map(({ role, content }) => ({ role, content }))
+
+    setInput('')
+    setMessages((msgs) => [
+      ...msgs,
+      { role: 'user', content: question },
+      { role: 'assistant', content: '', steps: [], sources: [], streaming: true },
+    ])
+
+    try {
+      await streamChat(question, history, {
+        onTool: (step) => updateLast((m) => ({ steps: [...m.steps, step] })),
+        onSources: (sources) => updateLast(() => ({ sources })),
+        onToken: (text) => updateLast((m) => ({ content: m.content + text })),
+      })
+      updateLast(() => ({ streaming: false }))
+    } catch (e) {
+      updateLast(() => ({ streaming: false, error: e.message }))
+    }
+    inputRef.current?.focus()
+  }
+
+  return (
+    <div className="mx-auto flex h-[calc(100vh-8.5rem)] max-w-3xl flex-col">
+      <div className="flex-1 space-y-6 overflow-y-auto pb-4 pr-1">
+        {messages.length === 0 ? (
+          <Welcome onPick={ask} />
+        ) : (
+          messages.map((m, i) => <Message key={i} message={m} />)
+        )}
+        <div ref={bottomRef} />
+      </div>
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          ask(input)
+        }}
+        className="flex items-end gap-2 rounded-xl border border-f1-line bg-f1-panel p-2 focus-within:border-gray-500"
+      >
+        <textarea
+          ref={inputRef}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter sends, Shift+Enter adds a new line
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault()
+              ask(input)
+            }
+          }}
+          rows={1}
+          maxLength={1000}
+          placeholder="Ask about F1 rules, results or standings…"
+          className="field-sizing-content max-h-40 flex-1 resize-none bg-transparent px-2 py-2 outline-none placeholder:text-gray-500"
+        />
+        <button
+          type="submit"
+          disabled={busy || !input.trim()}
+          className="rounded-lg bg-f1-red px-4 py-2 font-bold uppercase tracking-wider disabled:opacity-40"
+        >
+          Ask
+        </button>
+      </form>
+      <p className="mt-2 text-center text-xs text-gray-500">
+        Answers use the FIA 2026 F1 Regulations and live results data, and can still be wrong.
+        Check the cited articles.
+      </p>
+    </div>
+  )
+}
+
+function Welcome({ onPick }) {
+  return (
+    <div className="py-10 text-center">
+      <h1 className="text-4xl font-black uppercase italic">
+        Ask <span className="text-f1-red">F1 Hub</span>
+      </h1>
+      <p className="mt-2 text-gray-400">
+        Rules, results, standings and title maths, answered from the official FIA regulations and
+        live championship data.
+      </p>
+      <div className="mt-8 grid gap-3 sm:grid-cols-2">
+        {STARTERS.map((q) => (
+          <button
+            key={q}
+            onClick={() => onPick(q)}
+            className="rounded-lg border border-f1-line bg-f1-panel p-4 text-left text-sm font-semibold hover:border-f1-red"
+          >
+            {q}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function Message({ message: m }) {
+  if (m.role === 'user') {
+    return (
+      <div className="flex justify-end">
+        <p className="max-w-[80%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-f1-red px-4 py-2">
+          {m.content}
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="rounded-2xl rounded-bl-sm border border-f1-line bg-f1-panel px-5 py-4 leading-relaxed">
+      {/* The lookups the assistant made, e.g. "Checked 2026 driver standings" */}
+      {m.steps?.length > 0 && (
+        <ul className="mb-3 space-y-1 border-b border-f1-line pb-3 text-xs text-gray-400">
+          {m.steps.map((s, i) => (
+            <li key={i}>
+              {s.name === 'search_regulations' ? '🔎' : '📊'} {s.label}
+            </li>
+          ))}
+        </ul>
+      )}
+      {m.content ? (
+        <Answer text={m.content} sources={m.sources} />
+      ) : (
+        m.streaming && <p className="animate-pulse text-gray-400">Thinking…</p>
+      )}
+      {m.error && <p className="mt-2 font-semibold text-f1-red">⚠ {m.error}</p>}
+
+      {!m.streaming && m.sources?.length > 0 && (
+        <details className="mt-4 border-t border-f1-line pt-3 text-sm">
+          <summary className="cursor-pointer font-semibold uppercase tracking-wider text-gray-400">
+            Sources ({m.sources.length})
+          </summary>
+          <ul className="mt-2 space-y-1">
+            {m.sources.map((s, i) => (
+              // One long article can be split into several chunks on the same page,
+              // so article + page alone isn't unique
+              <li key={`${s.article}-${s.page}-${i}`}>
+                <a href={s.url} target="_blank" rel="noreferrer" className="hover:text-f1-red">
+                  <span className="font-bold">{s.article}</span> {s.heading}{' '}
+                  <span className="text-gray-500">
+                    ({s.section}, p.{s.page})
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  )
+}

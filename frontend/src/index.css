@@ -1,0 +1,14 @@
+@import url('https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Titillium Web", ui-sans-serif, system-ui, sans-serif;
+  --color-f1-red: #e10600;
+  --color-f1-dark: #15151e;
+  --color-f1-panel: #1f1f2b;
+  --color-f1-line: #2e2e3d;
+}
+
+body {
+  @apply bg-f1-dark text-white font-sans antialiased;
+}

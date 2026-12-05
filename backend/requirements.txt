@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+httpx
+fastf1
+python-dotenv
+truststore
+google-genai
+psycopg[binary,pool]
+pgvector
+pymupdf

@@ -1,0 +1,139 @@
+import { useEffect, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { getResults, getSeason } from '../api'
+import SeasonSelect from '../components/SeasonSelect'
+import Status from '../components/Status'
+import { teamColor } from '../utils/teams'
+import { CURRENT_YEAR, isPast } from '../utils/time'
+
+// Fetches `load()` whenever `key` changes. The response is stored with its key,
+// so data from the previous key is never shown while the new one loads.
+function useKeyedFetch(key, load) {
+  const [state, setState] = useState({ key: null })
+  useEffect(() => {
+    load()
+      .then((data) => setState({ key, data }))
+      .catch((error) => setState({ key, error }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
+  return state.key === key ? state : { loading: true }
+}
+
+export default function Results() {
+  const params = useParams()
+  const navigate = useNavigate()
+  const year = Number(params.year ?? CURRENT_YEAR)
+  const round = params.round ?? 'last' // no round in the URL = latest race
+
+  const season = useKeyedFetch(year, () => getSeason(year))
+  const result = useKeyedFetch(`${year}/${round}`, () => getResults(year, round))
+
+  // Only races that have already happened can have results
+  const doneRaces =
+    season.data?.filter((r) => isPast(r.sessions[r.sessions.length - 1].start)) ?? []
+
+  return (
+    <div>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-black uppercase italic">
+            {result.data?.name ?? 'Race'} <span className="text-f1-red">Results</span>
+          </h1>
+          {result.data && (
+            <p className="text-sm text-gray-400">
+              Round {result.data.round} · {result.data.circuit} · {result.data.date}
+            </p>
+          )}
+        </div>
+        <div className="flex gap-3">
+          <select
+            value={result.data?.round ?? ''}
+            onChange={(e) => navigate(`/results/${year}/${e.target.value}`)}
+            className="max-w-56 rounded border border-f1-line bg-f1-panel px-3 py-2 font-semibold"
+          >
+            {!result.data && <option value="">Select race</option>}
+            {doneRaces.map((r) => (
+              <option key={r.round} value={r.round}>
+                R{r.round} · {r.name.replace(' Grand Prix', ' GP')}
+              </option>
+            ))}
+          </select>
+          <SeasonSelect value={year} onChange={(y) => navigate(`/results/${y}`)} />
+        </div>
+      </div>
+
+      {result.data ? (
+        <ResultsTable rows={result.data.results} />
+      ) : (
+        <Status loading={result.loading} error={result.error} />
+      )}
+    </div>
+  )
+}
+
+function PositionChange({ grid, position }) {
+  const finish = Number(position)
+  if (!finish || !grid) return <span className="text-gray-600">–</span> // DNF or pit-lane start
+  const gained = grid - finish
+  if (gained === 0) return <span className="text-gray-500">=</span>
+  return gained > 0 ? (
+    <span className="text-green-400">▲{gained}</span>
+  ) : (
+    <span className="text-red-400">▼{-gained}</span>
+  )
+}
+
+function ResultsTable({ rows }) {
+  return (
+    <div className="overflow-x-auto rounded-lg border border-f1-line bg-f1-panel">
+      <table className="w-full text-left">
+        <thead className="border-b border-f1-line text-xs uppercase tracking-widest text-gray-400">
+          <tr>
+            <th className="w-14 px-4 py-3">Pos</th>
+            <th className="px-4 py-3">Driver</th>
+            <th className="hidden px-4 py-3 md:table-cell">Team</th>
+            <th className="px-4 py-3 text-right">Grid</th>
+            <th className="hidden px-4 py-3 text-right sm:table-cell">Laps</th>
+            <th className="px-4 py-3 text-right">Time / Status</th>
+            <th className="hidden px-4 py-3 text-right lg:table-cell">Fastest lap</th>
+            <th className="px-4 py-3 text-right">Pts</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-f1-line">
+          {rows.map((r) => {
+            const finished = /^\d+$/.test(r.position)
+            const fastest = r.fastest_lap_rank === 1
+            return (
+              <tr key={r.driver.id} className={`hover:bg-white/5 ${finished ? '' : 'text-gray-500'}`}>
+                <td className="px-4 py-3 text-lg font-black">{r.position}</td>
+                <td className="px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    <span className="h-6 w-1 rounded" style={{ background: teamColor(r.team.id) }} />
+                    <span className="font-bold">{r.driver.name}</span>
+                    <span className="text-sm text-gray-400">{r.driver.code}</span>
+                  </div>
+                </td>
+                <td className="hidden px-4 py-3 text-gray-400 md:table-cell">{r.team.name}</td>
+                <td className="px-4 py-3 text-right tabular-nums">
+                  <span className="mr-2">{r.grid || 'PL'}</span>
+                  <PositionChange grid={r.grid} position={r.position} />
+                </td>
+                <td className="hidden px-4 py-3 text-right tabular-nums sm:table-cell">{r.laps}</td>
+                <td className="px-4 py-3 text-right tabular-nums">{r.time ?? r.status}</td>
+                <td
+                  className={`hidden px-4 py-3 text-right tabular-nums lg:table-cell ${
+                    fastest ? 'font-bold text-purple-400' : ''
+                  }`}
+                  title={fastest ? 'Fastest lap of the race' : undefined}
+                >
+                  {r.fastest_lap ?? '–'}
+                </td>
+                <td className="px-4 py-3 text-right font-bold tabular-nums">{r.points || ''}</td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}

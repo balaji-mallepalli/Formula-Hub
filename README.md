@@ -1,0 +1,73 @@
+# F1 Hub
+
+A Formula 1 fan hub: race countdown, season calendar, standings, race results, and an
+**AI assistant** that answers rules questions from the official FIA 2026 regulations
+(with article citations) and results, standings and championship maths from live data.
+
+## Features
+
+- **Home**: next race weekend with a live countdown and the session schedule in your timezone
+- **Calendar**: every round of a season; finished races link to their results
+- **Standings**: drivers' and constructors' championships with team colours
+- **Results**: full race classification with positions gained, gaps and fastest lap
+- **Ask AI**: Gemini with tools
+  - `search_regulations`: RAG over the FIA 2026 F1 Regulations (Sections A–C)
+  - `get_driver_standings`, `get_constructor_standings`, `get_race_results`, `get_season_calendar`
+
+## How the AI part works
+
+```
+FIA PDFs ─▶ PyMuPDF text ─▶ split by article ─▶ Gemini embeddings ─▶ Postgres + pgvector
+Question ─▶ Gemini decides which tools to call ─┬─ search_regulations: hybrid search
+                                                │  (vector + full-text, merged with RRF)
+                                                └─ data tools: Jolpica F1 API (cached)
+          ─▶ answer streamed to the browser (Server-Sent Events) with [B1.6.4]-style citations
+```
+
+## Tech stack
+
+| Part | Tech |
+|---|---|
+| Backend | FastAPI, httpx, psycopg 3, PyMuPDF |
+| AI | Google Gemini (`google-genai`): chat with function calling, `gemini-embedding-001` |
+| Database | PostgreSQL 17 + pgvector (Docker) |
+| Frontend | React 19, Vite, Tailwind CSS v4, React Router, react-markdown |
+| Data | [Jolpica F1 API](https://github.com/jolpica/jolpica-f1) (Ergast successor), FIA regulations |
+
+## Running it locally
+
+Requirements: Python 3.11+, Node 20+, Docker Desktop, and a free
+[Gemini API key](https://aistudio.google.com/apikey).
+
+```bash
+# 1. Database
+docker compose up -d
+
+# 2. Backend
+cd backend
+python -m venv .venv
+.venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+copy .env.example .env            # then put your GEMINI_API_KEY in .env
+```
+
+Download the three regulation PDFs listed in `backend/data/regulations/regulations.json`
+into that folder, named as in its `file` fields (`A_general.pdf`, `B_sporting.pdf`,
+`C_technical.pdf`), then:
+
+```bash
+python -m scripts.ingest          # ~15 min on the free tier (embedding rate limit)
+python -m scripts.eval_retrieval  # optional: checks search finds the right articles
+uvicorn app.main:app --port 8000
+
+# 3. Frontend (new terminal)
+cd frontend
+npm install
+npm run dev                       # http://localhost:5173
+```
+
+## Notes
+
+- On the Gemini free tier, a question needs 2–3 model calls, so answers can take
+  30–60 s when asked in quick succession.
+- Answers can still be wrong; every rule is cited so you can check the official PDF.
