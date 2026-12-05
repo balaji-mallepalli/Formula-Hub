@@ -9,6 +9,15 @@
   --color-f1-line: #2e2e3d;
 }
 
+/* Diagonal stripes on a tyre stint = a used (scrubbed) set */
+.used-tyre {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgb(0 0 0 / 0.22) 0 4px,
+    transparent 4px 8px
+  );
+}
+
 body {
   @apply bg-f1-dark text-white font-sans antialiased;
 }

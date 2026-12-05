@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
-import { getResults, getSeason } from '../api'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { getResults, getSeason, getStrategy } from '../api'
 import SeasonSelect from '../components/SeasonSelect'
 import Status from '../components/Status'
+import StrategyChart from '../components/StrategyChart'
 import { teamColor } from '../utils/teams'
 import { CURRENT_YEAR, isPast } from '../utils/time'
 
@@ -24,6 +25,9 @@ export default function Results() {
   const navigate = useNavigate()
   const year = Number(params.year ?? CURRENT_YEAR)
   const round = params.round ?? 'last' // no round in the URL = latest race
+  const [search] = useSearchParams()
+  const view = search.get('view') === 'strategy' ? 'strategy' : 'classification'
+  const query = view === 'strategy' ? '?view=strategy' : '' // keep the tab when changing race
 
   const season = useKeyedFetch(year, () => getSeason(year))
   const result = useKeyedFetch(`${year}/${round}`, () => getResults(year, round))
@@ -48,7 +52,7 @@ export default function Results() {
         <div className="flex gap-3">
           <select
             value={result.data?.round ?? ''}
-            onChange={(e) => navigate(`/results/${year}/${e.target.value}`)}
+            onChange={(e) => navigate(`/results/${year}/${e.target.value}${query}`)}
             className="max-w-56 rounded border border-f1-line bg-f1-panel px-3 py-2 font-semibold"
           >
             {!result.data && <option value="">Select race</option>}
@@ -58,16 +62,47 @@ export default function Results() {
               </option>
             ))}
           </select>
-          <SeasonSelect value={year} onChange={(y) => navigate(`/results/${y}`)} />
+          <SeasonSelect value={year} onChange={(y) => navigate(`/results/${y}${query}`)} />
         </div>
       </div>
 
-      {result.data ? (
-        <ResultsTable rows={result.data.results} />
-      ) : (
+      {result.data && (
+        <div className="mb-4 flex w-fit rounded border border-f1-line bg-f1-panel p-1">
+          {[
+            ['classification', 'Classification', ''],
+            ['strategy', 'Tyre strategy', '?view=strategy'],
+          ].map(([id, label, q]) => (
+            <button
+              key={id}
+              onClick={() => navigate(`/results/${year}/${result.data.round}${q}`)}
+              className={`rounded px-4 py-1 text-sm font-semibold uppercase tracking-wider ${
+                view === id ? 'bg-f1-red text-white' : 'text-gray-400 hover:text-white'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {!result.data ? (
         <Status loading={result.loading} error={result.error} />
+      ) : view === 'strategy' ? (
+        // Uses the resolved round number ("last" -> 22)
+        <StrategyTab year={year} round={result.data.round} />
+      ) : (
+        <ResultsTable rows={result.data.results} />
       )}
     </div>
+  )
+}
+
+function StrategyTab({ year, round }) {
+  const strategy = useKeyedFetch(`${year}/${round}`, () => getStrategy(year, round))
+  return strategy.data ? (
+    <StrategyChart data={strategy.data} />
+  ) : (
+    <Status loading={strategy.loading} error={strategy.error} />
   )
 }
 

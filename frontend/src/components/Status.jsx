@@ -5,8 +5,9 @@ export default function Status({ loading, error }) {
     return <p className="animate-pulse py-16 text-center text-gray-400">Loading…</p>
   }
   if (error) {
-    // No status = network failure; 5xx = backend or Jolpica problem
-    const serverDown = !error.status || error.status >= 500
+    // No status = network failure; 502 = the Vite proxy couldn't reach the backend.
+    // Other errors (e.g. 503 "OpenF1 is locked") come from a running backend.
+    const serverDown = !error.status || error.status === 502
     return (
       <div className="rounded-lg border border-f1-red/50 bg-f1-red/10 p-6 text-center">
         <p className="font-semibold">{error.message}</p>

@@ -12,7 +12,7 @@ from fastapi import FastAPI  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
 from app.db import init_db  # noqa: E402
-from app.routers import calendar, chat, results, standings  # noqa: E402
+from app.routers import calendar, chat, results, standings, strategy  # noqa: E402
 
 log = logging.getLogger("uvicorn.error")
 
@@ -40,6 +40,7 @@ app.add_middleware(
 app.include_router(calendar.router)
 app.include_router(standings.router)
 app.include_router(results.router)
+app.include_router(strategy.router)
 app.include_router(chat.router)
 
 
