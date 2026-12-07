@@ -6,7 +6,6 @@ const links = [
   { to: '/calendar', label: 'Calendar' },
   { to: '/standings', label: 'Standings' },
   { to: '/results', label: 'Results' },
-  { to: '/chat', label: 'Ask AI' },
 ]
 
 export default function Navbar() {

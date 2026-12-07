@@ -9,8 +9,14 @@ A Formula 1 fan hub: race countdown, season calendar, standings, race results, a
 - **Home**: next race weekend with a live countdown and the session schedule in your timezone
 - **Calendar**: every round of a season; finished races link to their results
 - **Standings**: drivers' and constructors' championships with team colours
-- **Results**: full race classification with positions gained, gaps and fastest lap
-- **Ask AI**: Gemini with tools
+- **Results**: for every race, four tabs
+  - Classification: positions gained, gaps and fastest lap
+  - Tyre strategy: every driver's stints and pit stops
+  - Race replay: lap-by-lap animated leaderboard with a live track map, gaps, tyres, pit stops
+    and Safety Car / red flag periods (0.25×–4×)
+  - Head-to-head: two drivers' fastest laps compared (speed, throttle, brake, gear, time gap)
+    with a track map of who was faster where
+- **Ask AI**: a floating chat button on every page; Gemini with tools
   - `search_regulations`: RAG over the FIA 2026 F1 Regulations (Sections A–C)
   - `get_driver_standings`, `get_constructor_standings`, `get_race_results`, `get_season_calendar`
 
@@ -32,7 +38,7 @@ Question ─▶ Gemini decides which tools to call ─┬─ search_regulations:
 | AI | Google Gemini (`google-genai`): chat with function calling, `gemini-embedding-001` |
 | Database | PostgreSQL 17 + pgvector (Docker) |
 | Frontend | React 19, Vite, Tailwind CSS v4, React Router, react-markdown |
-| Data | [Jolpica F1 API](https://github.com/jolpica/jolpica-f1) (Ergast successor), FIA regulations |
+| Data | [Jolpica F1 API](https://github.com/jolpica/jolpica-f1) (Ergast successor) for results and standings, [OpenF1](https://openf1.org) for laps, tyres, telemetry and positions (2023 onwards, cached on disk), FIA regulations |
 
 ## Running it locally
 
