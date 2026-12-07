@@ -16,7 +16,7 @@ export default function Navbar() {
         <NavLink to="/" className="whitespace-nowrap text-2xl font-black italic tracking-tight">
           <span className="text-f1-red">F1</span> HUB
         </NavLink>
-        <ul className="flex w-full justify-between gap-6 text-xs font-semibold uppercase tracking-wider sm:w-auto sm:justify-start sm:text-sm">
+        <ul className="flex w-full justify-between gap-6 text-sm font-medium sm:w-auto sm:justify-start">
           {links.map(({ to, label, desktopOnly }) => (
             <li key={to} className={desktopOnly ? 'max-sm:hidden' : ''}>
               <NavLink

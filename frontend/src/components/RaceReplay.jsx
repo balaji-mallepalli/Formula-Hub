@@ -1,3 +1,4 @@
+import { Flag } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { teamColor } from '../utils/teams'
 import { compound } from '../utils/tyres'
@@ -148,7 +149,7 @@ export default function RaceReplay({ data }) {
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <button
           onClick={togglePlay}
-          className="w-24 rounded bg-f1-red px-4 py-1.5 text-sm font-bold uppercase tracking-wider hover:bg-red-700"
+          className="w-24 rounded-lg bg-f1-red px-4 py-1.5 text-sm font-semibold transition-colors hover:bg-red-700"
         >
           {running ? 'Pause' : finished ? 'Replay' : 'Play'}
         </button>
@@ -157,7 +158,7 @@ export default function RaceReplay({ data }) {
             <button
               key={s.label}
               onClick={() => setSpeed(s)}
-              className={`rounded px-2.5 py-1 text-xs font-bold ${
+              className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
                 speed === s ? 'bg-white/15 text-white' : 'text-gray-400 hover:text-white'
               }`}
             >
@@ -165,18 +166,18 @@ export default function RaceReplay({ data }) {
             </button>
           ))}
         </div>
-        <div className="text-lg font-black tabular-nums">
-          LAP {frame.lap}
+        <div className="text-lg font-semibold tabular-nums">
+          Lap {frame.lap}
           <span className="text-gray-500">/{data.total_laps}</span>
         </div>
         {finished && (
-          <span className="rounded bg-white px-2 py-0.5 text-xs font-black uppercase tracking-wider text-black">
+          <span className="rounded bg-white px-2 py-0.5 text-xs font-semibold text-black">
             Chequered flag
           </span>
         )}
         {status && (
           <span
-            className={`rounded px-2 py-0.5 text-xs font-black uppercase tracking-wider ${STATUS_STYLE[status].className}`}
+            className={`rounded px-2 py-0.5 text-xs font-semibold ${STATUS_STYLE[status].className}`}
           >
             {STATUS_STYLE[status].label}
           </span>
@@ -188,7 +189,9 @@ export default function RaceReplay({ data }) {
       {/* Race control messages from this lap */}
       <div className="mt-3 min-h-6 text-xs text-yellow-300">
         {frame.events.map((e) => (
-          <p key={e}>⚑ {e}</p>
+          <p key={e} className="flex items-center gap-2">
+            <Flag size={14} strokeWidth={1.75} aria-hidden="true" /> {e}
+          </p>
         ))}
       </div>
 
@@ -215,7 +218,7 @@ export default function RaceReplay({ data }) {
         )}
         <div className={data.track ? 'lg:order-1 lg:col-span-3' : 'lg:col-span-5'}>
           {/* Leaderboard */}
-          <div className="grid grid-cols-[2.5rem_2.5rem_1fr_6rem_4.5rem_3.5rem_2.5rem] gap-x-2 border-b border-f1-line px-2 pb-2 text-[10px] uppercase tracking-widest text-gray-500 max-sm:grid-cols-[2.5rem_1fr_6rem_3.5rem]">
+          <div className="grid grid-cols-[2.5rem_2.5rem_1fr_6rem_4.5rem_3.5rem_2.5rem] gap-x-2 border-b border-f1-line px-2 pb-2 text-xs text-gray-500 max-sm:grid-cols-[2.5rem_1fr_6rem_3.5rem]">
             <span>Pos</span>
             <span className="max-sm:hidden" />
             <span>Driver</span>
@@ -244,13 +247,13 @@ export default function RaceReplay({ data }) {
                     zIndex: positionBefore[row.number] > i + 1 ? 1 : 0,
                   }}
                 >
-                  <span className="font-black tabular-nums">{row.out ? '' : i + 1}</span>
+                  <span className="font-semibold tabular-nums">{row.out ? '' : i + 1}</span>
                   <span className="text-xs tabular-nums max-sm:hidden">
                     {!row.out && <Change now={i + 1} before={positionBefore[row.number]} />}
                   </span>
                   <span className="flex min-w-0 items-center gap-2">
                     <span className="h-5 w-1 shrink-0 rounded" style={{ background: teamColor(d.team.id) }} />
-                    <span className="font-bold">{d.code}</span>
+                    <span className="font-semibold">{d.code}</span>
                     <span className="truncate text-sm text-gray-400 max-md:hidden">{d.name}</span>
                   </span>
                   <span className="text-right text-sm tabular-nums">{formatGap(row, i, frame.lap)}</span>
@@ -260,7 +263,7 @@ export default function RaceReplay({ data }) {
                   <span>{!row.out && <TyreDot name={row.compound} age={row.tyre_age} />}</span>
                   <span className="max-sm:hidden">
                     {row.pit && (
-                      <span className="rounded bg-white px-1 text-[10px] font-black text-black">PIT</span>
+                      <span className="rounded bg-white px-1 text-[11px] font-semibold text-black">PIT</span>
                     )}
                   </span>
                 </div>

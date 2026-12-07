@@ -1,3 +1,4 @@
+import { MessageSquare, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import ChatPanel from './ChatPanel'
@@ -49,16 +50,14 @@ export default function ChatWidget() {
         onClick={() => setOpen((o) => !o)}
         aria-label={open ? 'Close chat' : 'Ask AI'}
         aria-expanded={open}
-        className={`fixed right-5 bottom-5 z-40 flex items-center gap-2 rounded-full bg-f1-red py-3 pr-5 pl-4 font-bold uppercase tracking-wider shadow-lg shadow-black/40 transition hover:bg-red-700 sm:right-6 sm:bottom-6 ${
+        className={`fixed right-5 bottom-5 z-40 flex items-center gap-2 rounded-full bg-f1-red py-3 pr-5 pl-4 font-semibold shadow-lg shadow-black/40 transition-colors hover:bg-red-700 sm:right-6 sm:bottom-6 ${
           open ? 'max-sm:hidden' : '' // on phones the panel is full screen and has its own ×
         }`}
       >
         {open ? (
-          <span className="text-xl leading-none">×</span>
+          <X size={18} strokeWidth={2} aria-hidden="true" />
         ) : (
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-            <path strokeLinejoin="round" d="M4 5h16v11H9l-5 4V5z" />
-          </svg>
+          <MessageSquare size={18} strokeWidth={2} aria-hidden="true" />
         )}
         <span className="text-sm">{open ? 'Close' : 'Ask AI'}</span>
       </button>

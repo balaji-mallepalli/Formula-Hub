@@ -15,17 +15,17 @@ export default function Countdown({ target }) {
 
   if (left.done) {
     return (
-      <div className="inline-flex items-center gap-2 rounded bg-f1-red px-4 py-2 text-xl font-black uppercase">
-        <span className="h-3 w-3 animate-pulse rounded-full bg-white" /> Live / Started
+      <div className="inline-flex items-center gap-2 rounded-lg bg-f1-red px-4 py-2 text-lg font-semibold">
+        <span className="h-3 w-3 animate-pulse rounded-full bg-white" /> Under way
       </div>
     )
   }
 
   const parts = [
-    ['Days', left.d],
-    ['Hrs', left.h],
-    ['Mins', left.m],
-    ['Secs', left.s],
+    ['days', left.d],
+    ['hours', left.h],
+    ['minutes', left.m],
+    ['seconds', left.s],
   ]
 
   return (
@@ -35,8 +35,8 @@ export default function Countdown({ target }) {
           key={label}
           className="w-20 rounded-lg border border-f1-line bg-f1-dark py-3 text-center"
         >
-          <div className="text-4xl font-black tabular-nums">{pad(value)}</div>
-          <div className="text-xs uppercase tracking-widest text-gray-400">{label}</div>
+          <div className="text-4xl font-semibold tabular-nums">{pad(value)}</div>
+          <div className="text-xs text-gray-400">{label}</div>
         </div>
       ))}
     </div>

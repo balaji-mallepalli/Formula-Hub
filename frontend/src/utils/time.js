@@ -14,10 +14,20 @@ const dateFormat = new Intl.DateTimeFormat(undefined, {
   month: 'short',
 })
 
+// Race dates from Jolpica are plain days ("2026-12-06"): format them in UTC so
+// they don't shift a day in timezones west of Greenwich
+const dayFormat = new Intl.DateTimeFormat(undefined, {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+
 export const formatLocal = (iso) => dateTimeFormat.format(new Date(iso))
+export const formatDay = (day) => dayFormat.format(new Date(day))
 export const formatDate = (iso) => dateFormat.format(new Date(iso))
 export const CURRENT_YEAR = new Date().getFullYear()
-export const isPast =(iso) => new Date(iso) <= new Date()
+export const isPast = (iso) => new Date(iso) <= new Date()
 
 // Remaining time until `iso`, split into days/hours/minutes/seconds.
 export function timeLeft(iso) {

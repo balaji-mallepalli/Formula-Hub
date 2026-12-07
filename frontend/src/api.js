@@ -14,7 +14,7 @@ async function request(path) {
   return res.json()
 }
 
-export const getNextRace = () => request('/calendar/next')
+export const getHome = () => request('/home')
 export const getSeason = (year) => request(`/calendar/${year}`)
 
 // kind: "drivers" | "constructors"

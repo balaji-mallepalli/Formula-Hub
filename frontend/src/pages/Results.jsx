@@ -7,7 +7,7 @@ import Status from '../components/Status'
 import StrategyChart from '../components/StrategyChart'
 import TelemetryCompare from '../components/TelemetryCompare'
 import { teamColor } from '../utils/teams'
-import { CURRENT_YEAR, formatLapTime, isPast } from '../utils/time'
+import { CURRENT_YEAR, formatDay, formatLapTime, isPast } from '../utils/time'
 
 // Fetches `load()` whenever `key` changes. The response is stored with its key,
 // so data from the previous key is never mistaken for the new one; it's only
@@ -43,12 +43,10 @@ export default function Results() {
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black uppercase italic">
-            {result.data?.name ?? 'Race'} <span className="text-f1-red">Results</span>
-          </h1>
+          <h1 className="text-3xl font-black uppercase italic">{result.data?.name ?? 'Race results'}</h1>
           {result.data && (
             <p className="text-sm text-gray-400">
-              Round {result.data.round} · {result.data.circuit} · {result.data.date}
+              Round {result.data.round}, {result.data.circuit}, {formatDay(result.data.date)}
             </p>
           )}
         </div>
@@ -61,7 +59,7 @@ export default function Results() {
             {!result.data && <option value="">Select race</option>}
             {doneRaces.map((r) => (
               <option key={r.round} value={r.round}>
-                R{r.round} · {r.name.replace(' Grand Prix', ' GP')}
+                R{r.round} {r.name.replace(' Grand Prix', ' GP')}
               </option>
             ))}
           </select>
@@ -80,8 +78,8 @@ export default function Results() {
             <button
               key={id}
               onClick={() => navigate(`/results/${year}/${result.data.round}${q}`)}
-              className={`shrink-0 rounded px-4 py-1 text-sm font-semibold uppercase tracking-wider ${
-                view === id ? 'bg-f1-red text-white' : 'text-gray-400 hover:text-white'
+              className={`shrink-0 rounded px-4 py-1 text-sm font-medium transition-colors ${
+                view === id ? 'bg-white/10 text-white' : 'text-gray-400 hover:text-white'
               }`}
             >
               {label}
@@ -161,7 +159,7 @@ function HeadToHeadTab({ year, round }) {
     >
       {list.map((d, i) => (
         <option key={d.number} value={d.number} disabled={d.number === other}>
-          P{i + 1} · {d.code} · {formatLapTime(d.lap_time)}
+          P{i + 1} {d.code}, {formatLapTime(d.lap_time)}
         </option>
       ))}
     </select>
@@ -177,7 +175,7 @@ function HeadToHeadTab({ year, round }) {
               <button
                 key={id}
                 onClick={() => update({ session: id })}
-                className={`rounded px-3 py-1.5 text-xs font-bold uppercase tracking-wider ${
+                className={`rounded px-3 py-1.5 text-sm font-medium transition-colors ${
                   session === id ? 'bg-white/15 text-white' : 'text-gray-400 hover:text-white'
                 }`}
               >
@@ -239,7 +237,7 @@ function ResultsTable({ rows }) {
   return (
     <div className="overflow-x-auto rounded-lg border border-f1-line bg-f1-panel">
       <table className="w-full text-left">
-        <thead className="border-b border-f1-line text-xs uppercase tracking-widest text-gray-400">
+        <thead className="border-b border-f1-line text-xs font-medium text-gray-400">
           <tr>
             <th className="w-14 px-4 py-3">Pos</th>
             <th className="px-4 py-3">Driver</th>
@@ -257,11 +255,11 @@ function ResultsTable({ rows }) {
             const fastest = r.fastest_lap_rank === 1
             return (
               <tr key={r.driver.id} className={`hover:bg-white/5 ${finished ? '' : 'text-gray-500'}`}>
-                <td className="px-4 py-3 text-lg font-black">{r.position}</td>
+                <td className="px-4 py-3 font-semibold tabular-nums text-gray-300">{r.position}</td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
                     <span className="h-6 w-1 rounded" style={{ background: teamColor(r.team.id) }} />
-                    <span className="font-bold">{r.driver.name}</span>
+                    <span className="font-semibold">{r.driver.name}</span>
                     <span className="text-sm text-gray-400">{r.driver.code}</span>
                   </div>
                 </td>
@@ -274,13 +272,13 @@ function ResultsTable({ rows }) {
                 <td className="px-4 py-3 text-right tabular-nums">{r.time ?? r.status}</td>
                 <td
                   className={`hidden px-4 py-3 text-right tabular-nums lg:table-cell ${
-                    fastest ? 'font-bold text-purple-400' : ''
+                    fastest ? 'font-semibold text-purple-400' : ''
                   }`}
                   title={fastest ? 'Fastest lap of the race' : undefined}
                 >
                   {r.fastest_lap ?? '–'}
                 </td>
-                <td className="px-4 py-3 text-right font-bold tabular-nums">{r.points || ''}</td>
+                <td className="px-4 py-3 text-right font-semibold tabular-nums">{r.points || ''}</td>
               </tr>
             )
           })}

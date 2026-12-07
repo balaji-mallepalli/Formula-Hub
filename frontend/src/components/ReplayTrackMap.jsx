@@ -107,7 +107,7 @@ export default function ReplayTrackMap({ data, frameTime, fromTime, durationMs, 
               y={0}
               dy="0.35em"
               fontSize={big ? r * 2.6 : r * 2}
-              className={`font-bold ${big ? 'fill-white' : 'fill-gray-300'}`}
+              className={`font-semibold ${big ? 'fill-white' : 'fill-gray-300'}`}
               // Dark outline round the letters so they stay readable over the track
               stroke="#15151e"
               strokeWidth={r * 0.5}

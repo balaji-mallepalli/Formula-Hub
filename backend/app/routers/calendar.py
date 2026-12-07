@@ -63,5 +63,16 @@ async def next_race():
 
 @router.get("/{year}")
 async def season_calendar(year: int):
-    """All race weekends of a season."""
-    return await _fetch_season(str(year))
+    """All race weekends of a season, with the winner of each finished race."""
+    races = await _fetch_season(str(year))
+    # One request for every winner of the season: results filtered to position 1
+    data = await jolpica.get(f"{year}/results/1")
+    winners = {
+        int(r["round"]): {
+            "driver": jolpica.driver(r["Results"][0]["Driver"]),
+            "team": jolpica.team(r["Results"][0]["Constructor"]),
+        }
+        for r in data["RaceTable"]["Races"]
+        if r.get("Results")
+    }
+    return [{**race, "winner": winners.get(race["round"])} for race in races]

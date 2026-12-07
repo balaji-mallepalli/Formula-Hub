@@ -32,7 +32,7 @@ export default function Answer({ text, sources }) {
       if (href?.startsWith('cite:')) {
         const source = findSource(decodeURIComponent(href.slice(5)), sources)
         const chip =
-          'mx-0.5 inline-block rounded bg-f1-red/15 px-1.5 text-xs font-bold text-f1-red align-middle'
+          'mx-0.5 inline-block rounded bg-f1-red/15 px-1.5 text-xs font-semibold text-f1-red align-middle'
         return source ? (
           <a
             href={source.url}
@@ -56,7 +56,7 @@ export default function Answer({ text, sources }) {
     p: ({ children }) => <p className="mb-3 last:mb-0">{children}</p>,
     ul: ({ children }) => <ul className="mb-3 list-disc space-y-1 pl-5 last:mb-0">{children}</ul>,
     ol: ({ children }) => <ol className="mb-3 list-decimal space-y-1 pl-5 last:mb-0">{children}</ol>,
-    strong: ({ children }) => <strong className="font-bold text-white">{children}</strong>,
+    strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
   }
 
   return (

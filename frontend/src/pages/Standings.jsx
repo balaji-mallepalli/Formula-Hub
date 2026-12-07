@@ -32,9 +32,7 @@ export default function Standings() {
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black uppercase italic">
-            {year} <span className="text-f1-red">Standings</span>
-          </h1>
+          <h1 className="text-3xl font-black uppercase italic">{year} standings</h1>
           {data?.round > 0 && (
             <p className="text-sm text-gray-400">After round {data.round}</p>
           )}
@@ -45,8 +43,8 @@ export default function Standings() {
               <button
                 key={t.id}
                 onClick={() => select(year, t.id)}
-                className={`rounded px-4 py-1 text-sm font-semibold uppercase tracking-wider ${
-                  kind === t.id ? 'bg-f1-red text-white' : 'text-gray-400 hover:text-white'
+                className={`rounded px-4 py-1 text-sm font-medium transition-colors ${
+                  kind === t.id ? 'bg-white/10 text-white' : 'text-gray-400 hover:text-white'
                 }`}
               >
                 {t.label}
@@ -74,7 +72,7 @@ function StandingsTable({ rows, kind }) {
   return (
     <div className="overflow-x-auto rounded-lg border border-f1-line bg-f1-panel">
       <table className="w-full text-left">
-        <thead className="border-b border-f1-line text-xs uppercase tracking-widest text-gray-400">
+        <thead className="border-b border-f1-line text-xs font-medium text-gray-400">
           <tr>
             <th className="w-14 px-4 py-3">Pos</th>
             <th className="px-4 py-3">{kind === 'drivers' ? 'Driver' : 'Team'}</th>
@@ -88,17 +86,17 @@ function StandingsTable({ rows, kind }) {
             const color = teamColor(row.team?.id)
             return (
               <tr key={row.driver?.id ?? row.team.id} className="hover:bg-white/5">
-                <td className="px-4 py-3 text-lg font-black">{row.position}</td>
+                <td className="px-4 py-3 font-semibold tabular-nums text-gray-300">{row.position}</td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
                     <span className="h-6 w-1 rounded" style={{ background: color }} />
                     {kind === 'drivers' ? (
                       <div>
-                        <span className="font-bold">{row.driver.name}</span>
+                        <span className="font-semibold">{row.driver.name}</span>
                         <span className="ml-2 text-sm text-gray-400">{row.driver.code}</span>
                       </div>
                     ) : (
-                      <span className="font-bold">{row.team.name}</span>
+                      <span className="font-semibold">{row.team.name}</span>
                     )}
                   </div>
                 </td>
@@ -117,7 +115,7 @@ function StandingsTable({ rows, kind }) {
                         style={{ width: `${(row.points / leaderPoints) * 100}%`, background: color }}
                       />
                     </div>
-                    <span className="w-12 text-right font-bold tabular-nums">{row.points}</span>
+                    <span className="w-12 text-right font-semibold tabular-nums">{row.points}</span>
                   </div>
                 </td>
               </tr>

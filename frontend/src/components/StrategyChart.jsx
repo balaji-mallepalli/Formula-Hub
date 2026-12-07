@@ -3,7 +3,7 @@ import { compound } from '../utils/tyres'
 
 function Legend() {
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-4 text-xs font-semibold uppercase tracking-wider text-gray-400">
+    <div className="mb-4 flex flex-wrap items-center gap-4 text-xs text-gray-400">
       {['SOFT', 'MEDIUM', 'HARD', 'INTERMEDIATE', 'WET'].map((name) => (
         <span key={name} className="flex items-center gap-1.5">
           <span className="h-3 w-3 rounded-full" style={{ background: compound(name).color }} />
@@ -39,8 +39,8 @@ function StintBar({ stint, total }) {
   const laps = stint.end - stint.start + 1
   const used = stint.tyre_age_at_start > 0
   const title =
-    `${stint.compound.toLowerCase()} · laps ${stint.start}–${stint.end} (${laps} laps)` +
-    (used ? ` · used set, ${stint.tyre_age_at_start} laps old at start` : ' · new set')
+    `${stint.compound.toLowerCase()}, laps ${stint.start}–${stint.end} (${laps} laps)` +
+    (used ? `, used set, ${stint.tyre_age_at_start} laps old at start` : ', new set')
   return (
     <div
       title={title}
@@ -67,9 +67,9 @@ export default function StrategyChart({ data }) {
         {data.drivers.map((d) => (
           <div key={d.driver.id} className="flex items-center gap-2">
             <div className="flex w-22 shrink-0 items-center gap-2 text-sm">
-              <span className="w-6 text-right font-black tabular-nums text-gray-400">{d.position}</span>
+              <span className="w-6 text-right font-semibold tabular-nums text-gray-400">{d.position}</span>
               <span className="h-4 w-1 rounded" style={{ background: teamColor(d.team.id) }} />
-              <span className="font-bold" title={`${d.driver.name} · ${d.team.name}`}>
+              <span className="font-semibold" title={`${d.driver.name}, ${d.team.name}`}>
                 {d.driver.code}
               </span>
             </div>
@@ -84,7 +84,7 @@ export default function StrategyChart({ data }) {
               {/* Retired cars: mark where the race ended for them */}
               {d.laps < total && (
                 <span
-                  className="absolute top-0 flex h-full items-center pl-1.5 text-[10px] font-bold uppercase text-gray-500"
+                  className="absolute top-0 flex h-full items-center pl-1.5 text-xs text-gray-500"
                   style={{ left: `${(d.laps / total) * 100}%` }}
                 >
                   {d.status === 'Lapped' ? '' : d.status}

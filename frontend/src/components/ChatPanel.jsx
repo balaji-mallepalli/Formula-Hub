@@ -1,3 +1,4 @@
+import { CircleAlert, Search, Table2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { streamChat } from '../api'
 import Answer from './Answer'
@@ -80,14 +81,12 @@ export default function ChatPanel({ open, onClose }) {
   return (
     <div className="flex h-full flex-col">
       <header className="flex items-center gap-3 border-b border-f1-line px-4 py-3">
-        <h2 className="text-lg font-black uppercase italic">
-          Ask <span className="text-f1-red">F1 Hub</span>
-        </h2>
+        <h2 className="text-lg font-semibold">Ask F1 Hub</h2>
         {messages.length > 0 && (
           <button
             onClick={() => setMessages([])}
             disabled={busy}
-            className="ml-auto rounded px-2 py-1 text-xs font-semibold uppercase tracking-wider text-gray-400 hover:text-white disabled:opacity-40"
+            className="ml-auto rounded px-2 py-1 text-sm text-gray-400 transition-colors hover:text-white disabled:opacity-40"
           >
             New chat
           </button>
@@ -95,11 +94,11 @@ export default function ChatPanel({ open, onClose }) {
         <button
           onClick={onClose}
           aria-label="Close chat"
-          className={`rounded px-2 py-1 text-xl leading-none text-gray-400 hover:text-white ${
+          className={`rounded p-1 text-gray-400 transition-colors hover:text-white ${
             messages.length ? '' : 'ml-auto'
           }`}
         >
-          ×
+          <X size={18} strokeWidth={1.75} aria-hidden="true" />
         </button>
       </header>
 
@@ -138,7 +137,7 @@ export default function ChatPanel({ open, onClose }) {
           <button
             type="submit"
             disabled={busy || !input.trim()}
-            className="rounded-lg bg-f1-red px-3 py-1.5 text-sm font-bold uppercase tracking-wider disabled:opacity-40"
+            className="rounded-lg bg-f1-red px-3 py-1.5 text-sm font-semibold transition-colors hover:bg-red-700 disabled:opacity-40"
           >
             Ask
           </button>
@@ -190,8 +189,13 @@ function Message({ message: m }) {
       {m.steps?.length > 0 && (
         <ul className="mb-3 space-y-1 border-b border-f1-line pb-3 text-xs text-gray-400">
           {m.steps.map((s, i) => (
-            <li key={i}>
-              {s.name === 'search_regulations' ? '🔎' : '📊'} {s.label}
+            <li key={i} className="flex items-center gap-2">
+              {s.name === 'search_regulations' ? (
+                <Search size={14} strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <Table2 size={14} strokeWidth={1.75} aria-hidden="true" />
+              )}
+              {s.label}
             </li>
           ))}
         </ul>
@@ -201,11 +205,16 @@ function Message({ message: m }) {
       ) : (
         m.streaming && <p className="animate-pulse text-gray-400">Thinking…</p>
       )}
-      {m.error && <p className="mt-2 font-semibold text-f1-red">⚠ {m.error}</p>}
+      {m.error && (
+        <p className="mt-2 flex items-start gap-2 text-f1-red">
+          <CircleAlert size={16} strokeWidth={1.75} className="mt-0.5 shrink-0" aria-hidden="true" />
+          {m.error}
+        </p>
+      )}
 
       {!m.streaming && m.sources?.length > 0 && (
         <details className="mt-3 border-t border-f1-line pt-2 text-xs">
-          <summary className="cursor-pointer font-semibold uppercase tracking-wider text-gray-400">
+          <summary className="cursor-pointer text-gray-400">
             Sources ({m.sources.length})
           </summary>
           <ul className="mt-2 space-y-1">
@@ -214,7 +223,7 @@ function Message({ message: m }) {
               // so article + page alone isn't unique
               <li key={`${s.article}-${s.page}-${i}`}>
                 <a href={s.url} target="_blank" rel="noreferrer" className="hover:text-f1-red">
-                  <span className="font-bold">{s.article}</span> {s.heading}{' '}
+                  <span className="font-semibold">{s.article}</span> {s.heading}{' '}
                   <span className="text-gray-500">
                     ({s.section}, p.{s.page})
                   </span>

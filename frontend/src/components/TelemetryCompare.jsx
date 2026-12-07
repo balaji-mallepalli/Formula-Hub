@@ -42,7 +42,7 @@ function linePath(xs, ys, x, y, step) {
 
 function PanelTitle({ children }) {
   return (
-    <text x={GUTTER} y={11} className="fill-gray-400 text-[10px] font-semibold uppercase tracking-widest">
+    <text x={GUTTER} y={11} className="fill-gray-400 text-xs font-medium">
       {children}
     </text>
   )
@@ -198,16 +198,16 @@ function Tooltip({ data, colors, distance, left, flip }) {
               <line x1={0} x2={14} y1={2} y2={2} stroke={colors[i]} strokeWidth={2} strokeDasharray={i ? '4 2' : undefined} />
             </svg>
             <span className="w-8 text-gray-400">{d.code}</span>
-            <span className="font-bold text-white tabular-nums">{t.speed[at]}</span>
+            <span className="font-semibold text-white tabular-nums">{t.speed[at]}</span>
             <span className="text-gray-500">km/h</span>
             <span className="ml-auto text-gray-300 tabular-nums">
-              {t.brake[at] ? 'BRAKE' : `${t.throttle[at]}%`} · G{t.gear[at]}
+              {t.brake[at] ? 'braking' : `${t.throttle[at]}%`}, gear {t.gear[at]}
             </span>
           </div>
         )
       })}
       <div className="mt-1.5 border-t border-f1-line pt-1.5 text-gray-300">
-        <span className="font-bold text-white tabular-nums">{Math.abs(delta).toFixed(3)} s</span>{' '}
+        <span className="font-semibold text-white tabular-nums">{Math.abs(delta).toFixed(3)} s</span>{' '}
         {Math.abs(delta) < 0.0005 ? 'level' : `${ahead.code} ahead`}
       </div>
     </div>
@@ -263,7 +263,7 @@ function TrackMap({ data, colors, hover }) {
         {drivers.map((d, i) => (
           <span key={d.number} className="flex items-center gap-1.5">
             <span className="h-2 w-4 rounded-sm" style={{ backgroundColor: colors[i] }} />
-            <span className="font-bold text-white">{d.code}</span> faster in {i ? sectors.length - wins : wins}/
+            <span className="font-semibold text-white">{d.code}</span> faster in {i ? sectors.length - wins : wins}/
             {sectors.length}
           </span>
         ))}
@@ -286,7 +286,7 @@ function LapTable({ drivers, colors }) {
   ]
   return (
     <table className="w-full text-sm">
-      <thead className="text-xs uppercase tracking-widest text-gray-400">
+      <thead className="text-xs text-gray-400">
         <tr>
           <th className="pb-2 text-left font-semibold" />
           {drivers.map((d, i) => (
@@ -312,7 +312,7 @@ function LapTable({ drivers, colors }) {
             <tr key={label}>
               <td className="py-1.5 text-gray-400">{label}</td>
               {[va, vb].map((v, i) => (
-                <td key={i} className={`py-1.5 text-right tabular-nums ${known && v === best ? 'font-bold text-white' : 'text-gray-400'}`}>
+                <td key={i} className={`py-1.5 text-right tabular-nums ${known && v === best ? 'font-semibold text-purple-400' : 'text-gray-300'}`}>
                   {v == null ? '–' : format(v)}
                 </td>
               ))}
@@ -367,7 +367,7 @@ export default function TelemetryCompare({ data }) {
         <div className="rounded-lg border border-f1-line bg-f1-panel p-4 md:p-5">
           <LapTable drivers={drivers} colors={colors} />
           <p className="mt-3 text-xs text-gray-500">
-            Each driver&apos;s fastest lap of the session (deleted laps excluded). Faster value in bold.
+            Each driver&apos;s fastest lap of the session (deleted laps excluded). Faster value in purple, as on the timing screens.
           </p>
         </div>
         <div className="rounded-lg border border-f1-line bg-f1-panel p-4 md:p-5">

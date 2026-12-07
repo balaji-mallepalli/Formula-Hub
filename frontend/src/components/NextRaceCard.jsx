@@ -6,26 +6,26 @@ export default function NextRaceCard({ race }) {
 
   return (
     <section className="overflow-hidden rounded-xl border border-f1-line bg-f1-panel">
-      <div className="border-l-8 border-f1-red p-6 md:p-8">
-        <p className="text-sm font-semibold uppercase tracking-widest text-f1-red">
-          Round {race.round} · {race.season}
+      <div className="border-l-4 border-f1-red p-6 md:p-8">
+        <p className="text-sm text-gray-400">
+          Next race, round {race.round} of the {race.season} season
         </p>
         <h1 className="mt-1 text-4xl font-black uppercase italic md:text-5xl">{race.name}</h1>
         <p className="mt-1 text-gray-400">
-          {race.circuit} · {race.locality}, {race.country}
+          {race.circuit}, {race.locality}, {race.country}
         </p>
 
         <div className="mt-8 grid gap-8 md:grid-cols-2">
           <div>
-            <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-gray-400">
+            <p className="mb-3 text-sm text-gray-400">
               {next.name} starts in
             </p>
             <Countdown target={next.start} />
           </div>
 
           <div>
-            <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-gray-400">
-              Weekend schedule (your time)
+            <p className="mb-3 text-sm text-gray-400">
+              Weekend schedule, in your time zone
             </p>
             <ul className="divide-y divide-f1-line">
               {race.sessions.map((s) => {
