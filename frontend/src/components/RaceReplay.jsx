@@ -1,9 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { teamColor } from '../utils/teams'
 import { compound } from '../utils/tyres'
+import ReplayTrackMap from './ReplayTrackMap'
 
 const ROW = 36 // px per leaderboard row; rows slide by multiples of this
+// Milliseconds per lap. 1× = one lap per second.
 const SPEEDS = [
+  { label: '0.25×', ms: 4000 },
+  { label: '0.5×', ms: 2000 },
   { label: '1×', ms: 1000 },
   { label: '2×', ms: 500 },
   { label: '4×', ms: 250 },
@@ -105,7 +109,8 @@ export default function RaceReplay({ data }) {
   const { laps, drivers } = data
   const [index, setIndex] = useState(0)
   const [playing, setPlaying] = useState(false)
-  const [speed, setSpeed] = useState(SPEEDS[1])
+  const [speed, setSpeed] = useState(SPEEDS[2]) // 1×
+  const [focus, setFocus] = useState(null) // car highlighted on both the map and the board
   const statuses = useMemo(() => trackStatus(laps), [laps])
 
   const frame = laps[index]
@@ -187,56 +192,82 @@ export default function RaceReplay({ data }) {
         ))}
       </div>
 
-      {/* Leaderboard */}
-      <div className="mt-2 grid grid-cols-[2.5rem_2.5rem_1fr_6rem_4.5rem_3.5rem_2.5rem] gap-x-2 border-b border-f1-line px-2 pb-2 text-[10px] uppercase tracking-widest text-gray-500 max-sm:grid-cols-[2.5rem_1fr_6rem_3.5rem]">
-        <span>Pos</span>
-        <span className="max-sm:hidden" />
-        <span>Driver</span>
-        <span className="text-right">Gap</span>
-        <span className="text-right max-sm:hidden">Int</span>
-        <span>Tyre</span>
-        <span className="max-sm:hidden" />
-      </div>
-      <div className="relative" style={{ height: frame.order.length * ROW }}>
-        {frame.order.map((row, i) => {
-          const d = drivers[row.number]
-          return (
-            <div
-              key={row.number}
-              className={`absolute inset-x-0 grid grid-cols-[2.5rem_2.5rem_1fr_6rem_4.5rem_3.5rem_2.5rem] items-center gap-x-2 border-b border-f1-line/50 bg-f1-panel px-2 transition-transform ease-in-out max-sm:grid-cols-[2.5rem_1fr_6rem_3.5rem] ${
-                row.out ? 'text-gray-600' : ''
-              }`}
-              style={{
-                height: ROW,
-                transform: `translateY(${i * ROW}px)`,
-                // Finish sliding before the next lap arrives
-                transitionDuration: `${Math.min(500, speed.ms * 0.7)}ms`,
-                // Cars moving up are drawn on top of the ones they pass
-                zIndex: positionBefore[row.number] > i + 1 ? 1 : 0,
-              }}
-            >
-              <span className="font-black tabular-nums">{row.out ? '' : i + 1}</span>
-              <span className="text-xs tabular-nums max-sm:hidden">
-                {!row.out && <Change now={i + 1} before={positionBefore[row.number]} />}
-              </span>
-              <span className="flex min-w-0 items-center gap-2">
-                <span className="h-5 w-1 shrink-0 rounded" style={{ background: teamColor(d.team.id) }} />
-                <span className="font-bold">{d.code}</span>
-                <span className="truncate text-sm text-gray-400 max-md:hidden">{d.name}</span>
-              </span>
-              <span className="text-right text-sm tabular-nums">{formatGap(row, i, frame.lap)}</span>
-              <span className="text-right text-sm tabular-nums text-gray-400 max-sm:hidden">
-                {row.interval == null ? '' : `+${row.interval.toFixed(3)}`}
-              </span>
-              <span>{!row.out && <TyreDot name={row.compound} age={row.tyre_age} />}</span>
-              <span className="max-sm:hidden">
-                {row.pit && (
-                  <span className="rounded bg-white px-1 text-[10px] font-black text-black">PIT</span>
-                )}
-              </span>
+      <div className="mt-2 grid gap-6 lg:grid-cols-5">
+        {data.track && (
+          <div className="lg:order-2 lg:col-span-2">
+            <div className="lg:sticky lg:top-20">
+              <ReplayTrackMap
+                data={data}
+                order={frame.order}
+                // While playing, the cars drive from this lap's moment to the next one;
+                // the board moves on to the next lap as the leader reaches the line
+                frameTime={running ? laps[index + 1].time : frame.time}
+                fromTime={running ? frame.time : null}
+                durationMs={speed.ms}
+                focus={focus}
+                onFocus={setFocus}
+              />
+              <p className="mt-2 text-center text-xs text-gray-500">
+                Positions estimated from lap timing. Hover a car or a row to highlight it.
+              </p>
             </div>
-          )
-        })}
+          </div>
+        )}
+        <div className={data.track ? 'lg:order-1 lg:col-span-3' : 'lg:col-span-5'}>
+          {/* Leaderboard */}
+          <div className="grid grid-cols-[2.5rem_2.5rem_1fr_6rem_4.5rem_3.5rem_2.5rem] gap-x-2 border-b border-f1-line px-2 pb-2 text-[10px] uppercase tracking-widest text-gray-500 max-sm:grid-cols-[2.5rem_1fr_6rem_3.5rem]">
+            <span>Pos</span>
+            <span className="max-sm:hidden" />
+            <span>Driver</span>
+            <span className="text-right">Gap</span>
+            <span className="text-right max-sm:hidden">Int</span>
+            <span>Tyre</span>
+            <span className="max-sm:hidden" />
+          </div>
+          <div className="relative" style={{ height: frame.order.length * ROW }}>
+            {frame.order.map((row, i) => {
+              const d = drivers[row.number]
+              return (
+                <div
+                  key={row.number}
+                  onPointerEnter={() => setFocus(row.number)}
+                  onPointerLeave={() => setFocus(null)}
+                  className={`absolute inset-x-0 grid grid-cols-[2.5rem_2.5rem_1fr_6rem_4.5rem_3.5rem_2.5rem] items-center gap-x-2 border-b border-f1-line/50 px-2 transition-transform ease-in-out max-sm:grid-cols-[2.5rem_1fr_6rem_3.5rem] ${
+                    row.out ? 'text-gray-600' : ''
+                  } ${focus === row.number ? 'bg-[#2c2c3a]' : 'bg-f1-panel'}`}
+                  style={{
+                    height: ROW,
+                    transform: `translateY(${i * ROW}px)`,
+                    // Finish sliding before the next lap arrives
+                    transitionDuration: `${Math.min(500, speed.ms * 0.7)}ms`,
+                    // Cars moving up are drawn on top of the ones they pass
+                    zIndex: positionBefore[row.number] > i + 1 ? 1 : 0,
+                  }}
+                >
+                  <span className="font-black tabular-nums">{row.out ? '' : i + 1}</span>
+                  <span className="text-xs tabular-nums max-sm:hidden">
+                    {!row.out && <Change now={i + 1} before={positionBefore[row.number]} />}
+                  </span>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="h-5 w-1 shrink-0 rounded" style={{ background: teamColor(d.team.id) }} />
+                    <span className="font-bold">{d.code}</span>
+                    <span className="truncate text-sm text-gray-400 max-md:hidden">{d.name}</span>
+                  </span>
+                  <span className="text-right text-sm tabular-nums">{formatGap(row, i, frame.lap)}</span>
+                  <span className="text-right text-sm tabular-nums text-gray-400 max-sm:hidden">
+                    {row.interval == null ? '' : `+${row.interval.toFixed(3)}`}
+                  </span>
+                  <span>{!row.out && <TyreDot name={row.compound} age={row.tyre_age} />}</span>
+                  <span className="max-sm:hidden">
+                    {row.pit && (
+                      <span className="rounded bg-white px-1 text-[10px] font-black text-black">PIT</span>
+                    )}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        </div>
       </div>
 
       <p className="mt-3 text-xs text-gray-500">

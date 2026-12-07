@@ -8,11 +8,16 @@ Built from OpenF1 lap times:
 Tyres come from OpenF1 stints, pit stops from /pit, Safety Car / VSC / red
 flags from race control. Retired cars drop to the bottom as "OUT".
 This is the on-track order: penalties applied after the race aren't included.
+
+Track map: instead of downloading every car's GPS trace (tens of MB per race),
+each car's position is worked out from its lap timing. A car 40% of the way
+through its current lap (by time) is placed where the reference lap - the
+winner's fastest lap, from OpenF1 /location - was 40% of the way through.
 """
 
 import bisect
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Path
 
@@ -48,6 +53,57 @@ def _line_crossings(laps: list[dict], total_laps: int) -> dict[str, dict[int, fl
             elif n in durations[car]:
                 crossings[car][n] = start + durations[car][n]
     return crossings
+
+
+def _timelines(laps: list[dict], crossings: dict[str, dict[int, float]]) -> tuple[float, dict[str, list[float]]]:
+    """Race start, and car number -> [start of lap 1, end of lap 1, end of lap 2, ...]
+    in seconds since the start. Missing crossings are filled in evenly."""
+    lap1 = {
+        str(lap["driver_number"]): _ts(lap["date_start"])
+        for lap in laps
+        if lap["lap_number"] == 1 and lap.get("date_start")
+    }
+    first_crossings = [min(c.values()) for c in crossings.values() if c]
+    race_start = min(lap1.values()) if lap1 else min(first_crossings) - 120
+    timelines = {}
+    for car, car_crossings in crossings.items():
+        if not car_crossings:
+            continue
+        times = [lap1.get(car, race_start)] + [car_crossings.get(n) for n in range(1, max(car_crossings) + 1)]
+        for i, t in enumerate(times):
+            if t is None:  # no data for this lap: halfway between the known neighbours
+                j = next(k for k in range(i + 1, len(times)) if times[k] is not None)
+                times[i] = times[i - 1] + (times[j] - times[i - 1]) / (j - i + 1)
+        timelines[car] = [round(t - race_start, 2) for t in times]
+    return race_start, timelines
+
+
+async def _track_outline(session_key: int, laps: list[dict], car: str) -> dict | None:
+    """Positions along this car's fastest lap, each with how far through the lap
+    (0..1, by time) the car was. Used to place every car on the track map."""
+    own = [
+        lap for lap in laps
+        if str(lap["driver_number"]) == car and lap.get("lap_duration") and lap.get("date_start")
+    ]
+    if not own:
+        return None
+    lap = min(own, key=lambda lap: lap["lap_duration"])
+    start = datetime.fromisoformat(lap["date_start"])
+    duration = lap["lap_duration"]
+    points = await openf1.get(
+        "location",
+        session_key=session_key,
+        driver_number=lap["driver_number"],
+        **{"date>": start.isoformat(), "date<": (start + timedelta(seconds=duration)).isoformat()},
+    )
+    if len(points) < 50:
+        return None
+    t0 = start.timestamp()
+    return {
+        "x": [p["x"] for p in points],
+        "y": [p["y"] for p in points],
+        "fraction": [round(min(1, max(0, (_ts(p["date"]) - t0) / duration)), 4) for p in points],
+    }
 
 
 def _race_events(messages: list[dict]) -> dict[int, list[str]]:
@@ -94,6 +150,8 @@ async def race_replay(
     for p in pits:
         pit_laps[str(p["driver_number"])].add(p["lap_number"])
     events = _race_events(messages)
+    race_start, timelines = _timelines(laps, crossings)
+    track = await _track_outline(session_key, laps, result["results"][0]["number"])
 
     drivers = {
         r["number"]: {"number": r["number"], **r["driver"], "team": r["team"]}
@@ -161,7 +219,15 @@ async def race_replay(
                 }
             )
         rows += [{"number": car, "out": True} for car in out]
-        frames.append({"lap": n, "order": rows, "events": events.get(n, [])})
+        frames.append(
+            {
+                "lap": n,
+                # Seconds since the start when the leader finished this lap (for the track map)
+                "time": round(leader_time - race_start, 2),
+                "order": rows,
+                "events": events.get(n, []),
+            }
+        )
         previous_order = running_cars + out
 
     return {
@@ -171,4 +237,6 @@ async def race_replay(
         "total_laps": total_laps,
         "drivers": drivers,
         "laps": frames,
+        "track": track,
+        "timelines": timelines,
     }
