@@ -25,6 +25,12 @@ export const getResults = (year, round) => request(`/results/${year}/${round}`)
 export const getStrategy = (year, round) => request(`/strategy/${year}/${round}`)
 export const getReplay = (year, round) => request(`/replay/${year}/${round}`)
 
+// session: "qualifying" | "sprint_qualifying" | "sprint" | "race"
+export const getSessionLaps = (year, round, session) =>
+  request(`/telemetry/${year}/${round}?session=${session}`)
+export const getTelemetry = (year, round, session, a, b) =>
+  request(`/telemetry/${year}/${round}/compare?session=${session}&a=${a}&b=${b}`)
+
 /**
  * Ask the rules chatbot. The backend streams Server-Sent Events:
  * "tool" (each lookup the assistant makes), "sources" (rulebook articles found),

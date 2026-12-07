@@ -17,6 +17,11 @@ router = APIRouter(prefix="/api/strategy", tags=["strategy"])
 
 async def _find_session_key(year: int, race_date: str) -> int:
     """OpenF1 identifies races by session_key; find it by the race date."""
+    return (await _find_race_session(year, race_date))["session_key"]
+
+
+async def _find_race_session(year: int, race_date: str) -> dict:
+    """The OpenF1 race session (incl. its meeting_key) on this date."""
 
     target = date.fromisoformat(race_date)
 
@@ -32,7 +37,7 @@ async def _find_session_key(year: int, race_date: str) -> int:
         found = match(await openf1.get("sessions", refresh=True, year=year, session_name="Race"))
     if not found:
         raise HTTPException(404, "OpenF1 has no data for this race (OpenF1 covers 2023 onwards).")
-    return found["session_key"]
+    return found
 
 
 @router.get("/{year}/{round}")

@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { getReplay, getResults, getSeason, getStrategy } from '../api'
+import { getReplay, getResults, getSeason, getSessionLaps, getStrategy, getTelemetry } from '../api'
 import RaceReplay from '../components/RaceReplay'
 import SeasonSelect from '../components/SeasonSelect'
 import Status from '../components/Status'
 import StrategyChart from '../components/StrategyChart'
+import TelemetryCompare from '../components/TelemetryCompare'
 import { teamColor } from '../utils/teams'
-import { CURRENT_YEAR, isPast } from '../utils/time'
+import { CURRENT_YEAR, formatLapTime, isPast } from '../utils/time'
 
 // Fetches `load()` whenever `key` changes. The response is stored with its key,
-// so data from the previous key is never shown while the new one loads.
+// so data from the previous key is never mistaken for the new one; it's only
+// handed back as `previous`, for views that keep showing it (dimmed) while loading.
 function useKeyedFetch(key, load) {
   const [state, setState] = useState({ key: null })
   useEffect(() => {
@@ -18,7 +20,7 @@ function useKeyedFetch(key, load) {
       .catch((error) => setState({ key, error }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
-  return state.key === key ? state : { loading: true }
+  return state.key === key ? state : { loading: true, previous: state.data }
 }
 
 export default function Results() {
@@ -27,7 +29,7 @@ export default function Results() {
   const year = Number(params.year ?? CURRENT_YEAR)
   const round = params.round ?? 'last' // no round in the URL = latest race
   const [search] = useSearchParams()
-  const view = ['strategy', 'replay'].includes(search.get('view')) ? search.get('view') : 'classification'
+  const view = ['strategy', 'replay', 'h2h'].includes(search.get('view')) ? search.get('view') : 'classification'
   const query = view === 'classification' ? '' : `?view=${view}` // keep the tab when changing race
 
   const season = useKeyedFetch(year, () => getSeason(year))
@@ -68,16 +70,17 @@ export default function Results() {
       </div>
 
       {result.data && (
-        <div className="mb-4 flex w-fit rounded border border-f1-line bg-f1-panel p-1">
+        <div className="mb-4 flex w-fit max-w-full overflow-x-auto rounded [scrollbar-width:none] border border-f1-line bg-f1-panel p-1">
           {[
             ['classification', 'Classification', ''],
             ['strategy', 'Tyre strategy', '?view=strategy'],
             ['replay', 'Race replay', '?view=replay'],
+            ['h2h', 'Head-to-head', '?view=h2h'],
           ].map(([id, label, q]) => (
             <button
               key={id}
               onClick={() => navigate(`/results/${year}/${result.data.round}${q}`)}
-              className={`rounded px-4 py-1 text-sm font-semibold uppercase tracking-wider ${
+              className={`shrink-0 rounded px-4 py-1 text-sm font-semibold uppercase tracking-wider ${
                 view === id ? 'bg-f1-red text-white' : 'text-gray-400 hover:text-white'
               }`}
             >
@@ -94,6 +97,8 @@ export default function Results() {
         <StrategyTab year={year} round={result.data.round} />
       ) : view === 'replay' ? (
         <ReplayTab year={year} round={result.data.round} />
+      ) : view === 'h2h' ? (
+        <HeadToHeadTab year={year} round={result.data.round} />
       ) : (
         <ResultsTable rows={result.data.results} />
       )}
@@ -117,6 +122,104 @@ function ReplayTab({ year, round }) {
     <RaceReplay key={`${year}/${round}`} data={replay.data} />
   ) : (
     <Status loading={replay.loading} error={replay.error} />
+  )
+}
+
+const SESSION_LABELS = {
+  qualifying: 'Qualifying',
+  sprint_qualifying: 'Sprint quali',
+  sprint: 'Sprint',
+  race: 'Race',
+}
+
+// Session and drivers live in the URL (?view=h2h&session=qualifying&a=63&b=12),
+// so a comparison can be shared or bookmarked
+function HeadToHeadTab({ year, round }) {
+  const [search, setSearch] = useSearchParams()
+  const session = SESSION_LABELS[search.get('session')] ? search.get('session') : 'qualifying'
+  const laps = useKeyedFetch(`${year}/${round}/${session}`, () => getSessionLaps(year, round, session))
+  const list = laps.data?.drivers ?? []
+  const available = (laps.data ?? laps.previous)?.available ?? ['qualifying', 'race']
+
+  // Default: the two fastest drivers of the session
+  const has = (n) => list.some((d) => d.number === n)
+  const a = has(search.get('a')) ? search.get('a') : list[0]?.number
+  const b = has(search.get('b')) && search.get('b') !== a ? search.get('b') : list.find((d) => d.number !== a)?.number
+
+  function update(changes) {
+    const next = new URLSearchParams(search)
+    Object.entries(changes).forEach(([k, v]) => next.set(k, v))
+    setSearch(next, { replace: true })
+  }
+
+  const driverSelect = (value, other, key) => (
+    <select
+      value={value ?? ''}
+      onChange={(e) => update({ [key]: e.target.value })}
+      className="rounded border border-f1-line bg-f1-panel px-3 py-2 font-semibold"
+      aria-label={key === 'a' ? 'First driver' : 'Second driver'}
+    >
+      {list.map((d, i) => (
+        <option key={d.number} value={d.number} disabled={d.number === other}>
+          P{i + 1} · {d.code} · {formatLapTime(d.lap_time)}
+        </option>
+      ))}
+    </select>
+  )
+
+  return (
+    <div>
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="flex rounded border border-f1-line bg-f1-panel p-0.5">
+          {Object.entries(SESSION_LABELS)
+            .filter(([id]) => available.includes(id))
+            .map(([id, label]) => (
+              <button
+                key={id}
+                onClick={() => update({ session: id })}
+                className={`rounded px-3 py-1.5 text-xs font-bold uppercase tracking-wider ${
+                  session === id ? 'bg-white/15 text-white' : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+        </div>
+        {list.length > 1 && (
+          <div className="flex flex-wrap items-center gap-2">
+            {driverSelect(a, b, 'a')}
+            <button
+              onClick={() => update({ a: b, b: a })}
+              className="rounded px-2 py-1 text-gray-400 hover:text-white"
+              title="Swap drivers"
+              aria-label="Swap drivers"
+            >
+              ⇄
+            </button>
+            {driverSelect(b, a, 'b')}
+          </div>
+        )}
+      </div>
+      {list.length < 2 ? (
+        <Status loading={laps.loading} error={laps.error} />
+      ) : (
+        <CompareView year={year} round={round} session={session} a={a} b={b} />
+      )}
+    </div>
+  )
+}
+
+function CompareView({ year, round, session, a, b }) {
+  const compare = useKeyedFetch(`${year}/${round}/${session}/${a}/${b}`, () =>
+    getTelemetry(year, round, session, a, b),
+  )
+  const shown = compare.data ?? compare.previous
+  if (!shown || compare.error) return <Status loading={compare.loading} error={compare.error} />
+  // While a new comparison loads, keep the old one on screen, dimmed
+  return (
+    <div className={`transition-opacity ${compare.loading ? 'pointer-events-none opacity-40' : ''}`}>
+      <TelemetryCompare data={shown} />
+    </div>
   )
 }
 

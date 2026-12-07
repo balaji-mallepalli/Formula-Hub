@@ -31,3 +31,10 @@ export function timeLeft(iso) {
     s: total % 60,
   }
 }
+
+// 81.695 -> "1:21.695"
+export function formatLapTime(seconds) {
+  const m = Math.floor(seconds / 60)
+  const s = (seconds - m * 60).toFixed(3).padStart(6, '0')
+  return m ? `${m}:${s}` : s
+}
