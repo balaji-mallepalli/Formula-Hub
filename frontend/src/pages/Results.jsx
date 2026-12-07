@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { getResults, getSeason, getStrategy } from '../api'
+import { getReplay, getResults, getSeason, getStrategy } from '../api'
+import RaceReplay from '../components/RaceReplay'
 import SeasonSelect from '../components/SeasonSelect'
 import Status from '../components/Status'
 import StrategyChart from '../components/StrategyChart'
@@ -26,8 +27,8 @@ export default function Results() {
   const year = Number(params.year ?? CURRENT_YEAR)
   const round = params.round ?? 'last' // no round in the URL = latest race
   const [search] = useSearchParams()
-  const view = search.get('view') === 'strategy' ? 'strategy' : 'classification'
-  const query = view === 'strategy' ? '?view=strategy' : '' // keep the tab when changing race
+  const view = ['strategy', 'replay'].includes(search.get('view')) ? search.get('view') : 'classification'
+  const query = view === 'classification' ? '' : `?view=${view}` // keep the tab when changing race
 
   const season = useKeyedFetch(year, () => getSeason(year))
   const result = useKeyedFetch(`${year}/${round}`, () => getResults(year, round))
@@ -71,6 +72,7 @@ export default function Results() {
           {[
             ['classification', 'Classification', ''],
             ['strategy', 'Tyre strategy', '?view=strategy'],
+            ['replay', 'Race replay', '?view=replay'],
           ].map(([id, label, q]) => (
             <button
               key={id}
@@ -90,6 +92,8 @@ export default function Results() {
       ) : view === 'strategy' ? (
         // Uses the resolved round number ("last" -> 22)
         <StrategyTab year={year} round={result.data.round} />
+      ) : view === 'replay' ? (
+        <ReplayTab year={year} round={result.data.round} />
       ) : (
         <ResultsTable rows={result.data.results} />
       )}
@@ -103,6 +107,16 @@ function StrategyTab({ year, round }) {
     <StrategyChart data={strategy.data} />
   ) : (
     <Status loading={strategy.loading} error={strategy.error} />
+  )
+}
+
+function ReplayTab({ year, round }) {
+  const replay = useKeyedFetch(`${year}/${round}`, () => getReplay(year, round))
+  return replay.data ? (
+    // key: start from lap 1 again when the race changes
+    <RaceReplay key={`${year}/${round}`} data={replay.data} />
+  ) : (
+    <Status loading={replay.loading} error={replay.error} />
   )
 }
 

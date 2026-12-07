@@ -23,6 +23,7 @@ export const getStandings = (year, kind) => request(`/standings/${year}/${kind}`
 // round: a number, or "last" for the most recent race
 export const getResults = (year, round) => request(`/results/${year}/${round}`)
 export const getStrategy = (year, round) => request(`/strategy/${year}/${round}`)
+export const getReplay = (year, round) => request(`/replay/${year}/${round}`)
 
 /**
  * Ask the rules chatbot. The backend streams Server-Sent Events:

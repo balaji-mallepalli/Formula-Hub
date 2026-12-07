@@ -1,0 +1,248 @@
+import { useEffect, useMemo, useState } from 'react'
+import { teamColor } from '../utils/teams'
+import { compound } from '../utils/tyres'
+
+const ROW = 36 // px per leaderboard row; rows slide by multiples of this
+const SPEEDS = [
+  { label: '1×', ms: 1000 },
+  { label: '2×', ms: 500 },
+  { label: '4×', ms: 250 },
+]
+
+// Track status on each lap, worked out from the race control messages:
+// a Safety Car / VSC / red flag lasts until the message that ends it.
+function trackStatus(laps) {
+  let status = null
+  return laps.map((frame) => {
+    let current = status
+    for (const raw of frame.events) {
+      const msg = raw.toUpperCase()
+      if (msg.includes('RED FLAG')) current = status = 'RED'
+      else if (msg.includes('VIRTUAL SAFETY CAR DEPLOYED')) current = status = 'VSC'
+      else if (msg.includes('VSC ENDING') || msg.includes('VIRTUAL SAFETY CAR ENDING')) {
+        current = 'VSC'
+        status = null // green again from the next lap
+      } else if (msg.includes('SAFETY CAR DEPLOYED')) current = status = 'SC'
+      else if (msg.includes('SAFETY CAR IN THIS LAP')) {
+        current = 'SC'
+        status = null
+      }
+    }
+    return current
+  })
+}
+
+const STATUS_STYLE = {
+  SC: { label: 'Safety Car', className: 'bg-yellow-400 text-black' },
+  VSC: { label: 'Virtual Safety Car', className: 'bg-yellow-400/80 text-black' },
+  RED: { label: 'Red flag', className: 'bg-f1-red text-white' },
+}
+
+function formatGap(row, index, lap) {
+  if (row.out) return 'OUT'
+  if (index === 0) return `Lap ${lap}`
+  if (row.laps_down > 0) return `+${row.laps_down} lap${row.laps_down > 1 ? 's' : ''}`
+  return row.gap == null ? '–' : `+${row.gap.toFixed(3)}`
+}
+
+function Change({ now, before }) {
+  if (before == null || before === now) return <span className="text-gray-600">–</span>
+  const gained = before - now
+  return gained > 0 ? (
+    <span className="text-green-400">▲{gained}</span>
+  ) : (
+    <span className="text-red-400">▼{-gained}</span>
+  )
+}
+
+function TyreDot({ name, age }) {
+  if (!name) return null
+  const c = compound(name)
+  return (
+    <span className="flex items-center gap-1.5" title={`${name.toLowerCase()}, ${age} laps old`}>
+      <span
+        className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-black ${c.text}`}
+        style={{ backgroundColor: c.color }}
+      >
+        {c.letter}
+      </span>
+      <span className="w-5 text-xs tabular-nums text-gray-400">{age}</span>
+    </span>
+  )
+}
+
+function Timeline({ laps, statuses, index, onChange }) {
+  const total = laps.length
+  return (
+    <div>
+      <input
+        type="range"
+        min={0}
+        max={total - 1}
+        value={index}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="w-full accent-f1-red"
+        aria-label="Lap"
+      />
+      {/* Coloured bands under the slider: where the SC / VSC / red flag happened */}
+      <div className="relative h-1.5 rounded bg-f1-dark">
+        {statuses.map((s, i) =>
+          s ? (
+            <span
+              key={i}
+              title={`Lap ${laps[i].lap}: ${STATUS_STYLE[s].label}`}
+              className={`absolute top-0 h-full ${s === 'RED' ? 'bg-f1-red' : 'bg-yellow-400'}`}
+              style={{ left: `${(i / total) * 100}%`, width: `${100 / total}%` }}
+            />
+          ) : null,
+        )}
+      </div>
+    </div>
+  )
+}
+
+export default function RaceReplay({ data }) {
+  const { laps, drivers } = data
+  const [index, setIndex] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState(SPEEDS[1])
+  const statuses = useMemo(() => trackStatus(laps), [laps])
+
+  const frame = laps[index]
+  const previous = index > 0 ? laps[index - 1] : null
+  const positionBefore = useMemo(
+    () => Object.fromEntries((previous?.order ?? []).map((r, i) => [r.number, i + 1])),
+    [previous],
+  )
+  const status = statuses[index]
+  const finished = index === laps.length - 1
+  const running = playing && !finished // stops by itself at the chequered flag
+
+  // Advance one lap per tick while playing
+  useEffect(() => {
+    if (!running) return
+    const timer = setInterval(() => setIndex((i) => Math.min(i + 1, laps.length - 1)), speed.ms)
+    return () => clearInterval(timer)
+  }, [running, speed, laps.length])
+
+  function togglePlay() {
+    if (finished) {
+      setIndex(0) // replay from the start
+      setPlaying(true)
+    } else setPlaying(!running)
+  }
+
+  function seek(i) {
+    setPlaying(false) // dragging the slider pauses playback
+    setIndex(i)
+  }
+
+  return (
+    <div className="rounded-lg border border-f1-line bg-f1-panel p-4 md:p-6">
+      {/* Controls */}
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <button
+          onClick={togglePlay}
+          className="w-24 rounded bg-f1-red px-4 py-1.5 text-sm font-bold uppercase tracking-wider hover:bg-red-700"
+        >
+          {running ? 'Pause' : finished ? 'Replay' : 'Play'}
+        </button>
+        <div className="flex rounded border border-f1-line p-0.5">
+          {SPEEDS.map((s) => (
+            <button
+              key={s.label}
+              onClick={() => setSpeed(s)}
+              className={`rounded px-2.5 py-1 text-xs font-bold ${
+                speed === s ? 'bg-white/15 text-white' : 'text-gray-400 hover:text-white'
+              }`}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+        <div className="text-lg font-black tabular-nums">
+          LAP {frame.lap}
+          <span className="text-gray-500">/{data.total_laps}</span>
+        </div>
+        {finished && (
+          <span className="rounded bg-white px-2 py-0.5 text-xs font-black uppercase tracking-wider text-black">
+            Chequered flag
+          </span>
+        )}
+        {status && (
+          <span
+            className={`rounded px-2 py-0.5 text-xs font-black uppercase tracking-wider ${STATUS_STYLE[status].className}`}
+          >
+            {STATUS_STYLE[status].label}
+          </span>
+        )}
+      </div>
+
+      <Timeline laps={laps} statuses={statuses} index={index} onChange={seek} />
+
+      {/* Race control messages from this lap */}
+      <div className="mt-3 min-h-6 text-xs text-yellow-300">
+        {frame.events.map((e) => (
+          <p key={e}>⚑ {e}</p>
+        ))}
+      </div>
+
+      {/* Leaderboard */}
+      <div className="mt-2 grid grid-cols-[2.5rem_2.5rem_1fr_6rem_4.5rem_3.5rem_2.5rem] gap-x-2 border-b border-f1-line px-2 pb-2 text-[10px] uppercase tracking-widest text-gray-500 max-sm:grid-cols-[2.5rem_1fr_6rem_3.5rem]">
+        <span>Pos</span>
+        <span className="max-sm:hidden" />
+        <span>Driver</span>
+        <span className="text-right">Gap</span>
+        <span className="text-right max-sm:hidden">Int</span>
+        <span>Tyre</span>
+        <span className="max-sm:hidden" />
+      </div>
+      <div className="relative" style={{ height: frame.order.length * ROW }}>
+        {frame.order.map((row, i) => {
+          const d = drivers[row.number]
+          return (
+            <div
+              key={row.number}
+              className={`absolute inset-x-0 grid grid-cols-[2.5rem_2.5rem_1fr_6rem_4.5rem_3.5rem_2.5rem] items-center gap-x-2 border-b border-f1-line/50 bg-f1-panel px-2 transition-transform ease-in-out max-sm:grid-cols-[2.5rem_1fr_6rem_3.5rem] ${
+                row.out ? 'text-gray-600' : ''
+              }`}
+              style={{
+                height: ROW,
+                transform: `translateY(${i * ROW}px)`,
+                // Finish sliding before the next lap arrives
+                transitionDuration: `${Math.min(500, speed.ms * 0.7)}ms`,
+                // Cars moving up are drawn on top of the ones they pass
+                zIndex: positionBefore[row.number] > i + 1 ? 1 : 0,
+              }}
+            >
+              <span className="font-black tabular-nums">{row.out ? '' : i + 1}</span>
+              <span className="text-xs tabular-nums max-sm:hidden">
+                {!row.out && <Change now={i + 1} before={positionBefore[row.number]} />}
+              </span>
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="h-5 w-1 shrink-0 rounded" style={{ background: teamColor(d.team.id) }} />
+                <span className="font-bold">{d.code}</span>
+                <span className="truncate text-sm text-gray-400 max-md:hidden">{d.name}</span>
+              </span>
+              <span className="text-right text-sm tabular-nums">{formatGap(row, i, frame.lap)}</span>
+              <span className="text-right text-sm tabular-nums text-gray-400 max-sm:hidden">
+                {row.interval == null ? '' : `+${row.interval.toFixed(3)}`}
+              </span>
+              <span>{!row.out && <TyreDot name={row.compound} age={row.tyre_age} />}</span>
+              <span className="max-sm:hidden">
+                {row.pit && (
+                  <span className="rounded bg-white px-1 text-[10px] font-black text-black">PIT</span>
+                )}
+              </span>
+            </div>
+          )
+        })}
+      </div>
+
+      <p className="mt-3 text-xs text-gray-500">
+        Order at the line at the end of each lap, so post-race time penalties are not included.
+        Arrows compare with the previous lap. Data: OpenF1.
+      </p>
+    </div>
+  )
+}
