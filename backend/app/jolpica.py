@@ -27,7 +27,7 @@ async def get(path: str) -> dict:
             r = await client.get(f"{BASE_URL}/{path}.json", params={"limit": 100})
             r.raise_for_status()
     except httpx.HTTPError as e:
-        raise HTTPException(status_code=502, detail=f"Jolpica request failed: {e}")
+        raise HTTPException(status_code=502, detail=f"Jolpica request failed: {e}") from e
 
     data = r.json()["MRData"]
     _cache[path] = (now, data)

@@ -44,7 +44,9 @@ export function timeLeft(iso) {
 
 // 81.695 -> "1:21.695"
 export function formatLapTime(seconds) {
-  const m = Math.floor(seconds / 60)
-  const s = (seconds - m * 60).toFixed(3).padStart(6, '0')
+  // Round to milliseconds first, so 59.9996 becomes 1:00.000 and not "60.000"
+  const ms = Math.round(seconds * 1000)
+  const m = Math.floor(ms / 60000)
+  const s = ((ms - m * 60000) / 1000).toFixed(3).padStart(6, '0')
   return m ? `${m}:${s}` : s
 }

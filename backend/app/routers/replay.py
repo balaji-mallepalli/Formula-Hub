@@ -127,6 +127,91 @@ def _tyre_on_lap(stints: list[dict], lap: int) -> tuple[str | None, int | None]:
     return None, None
 
 
+def _build_frames(
+    drivers: dict[str, dict],
+    classified: set[str],
+    crossings: dict[str, dict[int, float]],
+    stints_by_car: dict[str, list[dict]],
+    pit_laps: dict[str, set[int]],
+    events: dict[int, list[str]],
+    race_start: float,
+    total_laps: int,
+) -> list[dict]:
+    """One frame per lap: the order when the leader finished that lap, with gaps,
+    laps down, tyres and pit stops; retired cars at the bottom as "out"."""
+    # Leader's line-crossing times, to work out how many laps down a car is
+    leader_times = sorted(
+        min(c[n] for c in crossings.values() if n in c)
+        for n in range(1, total_laps + 1)
+        if any(n in c for c in crossings.values())
+    )
+
+    frames = []
+    previous_order: list[str] = []
+
+    def last_lap(car: str, n: int) -> int | None:
+        """The last lap (<= n) this car completed, or None."""
+        done = [lap for lap in crossings.get(car, {}) if lap <= n]
+        return max(done) if done else None
+
+    for n in range(1, total_laps + 1):
+        # Running = completed lap n, or a classified car that is laps down at the end.
+        # Order: more laps completed first, then who crossed the line earlier.
+        running = []
+        for car in drivers:
+            lap = n if n in crossings.get(car, {}) else None
+            if lap is None and car in classified:
+                lap = last_lap(car, n)
+            if lap is not None:
+                running.append((car, lap))
+        running.sort(key=lambda cl: (-cl[1], crossings[cl[0]][cl[1]]))
+        if not running:
+            continue
+        running_cars = [car for car, _ in running]
+        # Retired cars drop out: keep their last order at the bottom
+        out = [car for car in previous_order if car not in running_cars] + [
+            car for car in drivers if car not in running_cars and car not in previous_order
+        ]
+        leader_time = crossings[running[0][0]][n]
+        rows = []
+        for i, (car, lap) in enumerate(running):
+            t = crossings[car][lap]
+            # Laps the leader had completed when this car crossed the line
+            # A finisher still on an earlier lap (it never crossed again) is at least n - lap down
+            laps_down = max(0, bisect.bisect_left(leader_times, t) - lap, n - lap)
+            compound, age = _tyre_on_lap(stints_by_car.get(car, []), lap)
+            prev_car, prev_lap = running[i - 1] if i else (None, None)
+            same_lap = laps_down == 0 and lap == n
+            rows.append(
+                {
+                    "number": car,
+                    # Time gaps only make sense on the lead lap; lapped cars show "+N laps"
+                    "gap": round(t - leader_time, 3) if i and same_lap else None,
+                    "laps_down": laps_down,
+                    "interval": (
+                        round(t - crossings[prev_car][prev_lap], 3)
+                        if i and same_lap and prev_lap == n
+                        else None
+                    ),
+                    "pit": lap == n and n in pit_laps.get(car, ()),
+                    "compound": compound,
+                    "tyre_age": age,
+                }
+            )
+        rows += [{"number": car, "out": True} for car in out]
+        frames.append(
+            {
+                "lap": n,
+                # Seconds since the start when the leader finished this lap (for the track map)
+                "time": round(leader_time - race_start, 2),
+                "order": rows,
+                "events": events.get(n, []),
+            }
+        )
+        previous_order = running_cars + out
+    return frames
+
+
 # The path variable is "rnd", not "round", so it doesn't hide Python's round()
 @router.get("/{year}/{rnd}")
 async def race_replay(
@@ -160,75 +245,9 @@ async def race_replay(
     # Classified finishers (incl. lapped cars) are never "out", even if they
     # never complete the last lap(s) because the leader finished first
     classified = {r["number"] for r in result["results"] if r["position"].isdigit()}
-    # Leader's line-crossing times, to work out how many laps down a car is
-    leader_times = sorted(
-        min(c[n] for c in crossings.values() if n in c)
-        for n in range(1, total_laps + 1)
-        if any(n in c for c in crossings.values())
+    frames = _build_frames(
+        drivers, classified, crossings, stints_by_car, pit_laps, events, race_start, total_laps
     )
-
-    frames = []
-    previous_order: list[str] = []
-    def last_lap(car: str, n: int) -> int | None:
-        """The last lap (<= n) this car completed, or None."""
-        done = [lap for lap in crossings.get(car, {}) if lap <= n]
-        return max(done) if done else None
-
-    for n in range(1, total_laps + 1):
-        # Running = completed lap n, or a classified car that is laps down at the end.
-        # Order: more laps completed first, then who crossed the line earlier.
-        running = []
-        for car in drivers:
-            lap = n if n in crossings.get(car, {}) else None
-            if lap is None and car in classified:
-                lap = last_lap(car, n)
-            if lap is not None:
-                running.append((car, lap))
-        running.sort(key=lambda cl: (-cl[1], crossings[cl[0]][cl[1]]))
-        if not running:
-            continue
-        running_cars = [car for car, _ in running]
-        # Retired cars drop out: keep their last order at the bottom
-        out = [car for car in previous_order if car not in running_cars] + [
-            car for car in drivers if car not in running_cars and car not in previous_order
-        ]
-        leader_time = crossings[running[0][0]][n]
-        rows = []
-        for i, (car, lap) in enumerate(running):
-            t = crossings[car][lap]
-            # Laps the leader had completed when this car crossed the line
-            # A finisher still on an earlier lap (it never crossed again) is at least n - lap down
-            laps_down = max(0, bisect.bisect_left(leader_times, t) - lap, n - lap)
-            compound, age = _tyre_on_lap(stints_by_car[car], lap)
-            prev_car, prev_lap = running[i - 1] if i else (None, None)
-            same_lap = laps_down == 0 and lap == n
-            rows.append(
-                {
-                    "number": car,
-                    # Time gaps only make sense on the lead lap; lapped cars show "+N laps"
-                    "gap": round(t - leader_time, 3) if i and same_lap else None,
-                    "laps_down": laps_down,
-                    "interval": (
-                        round(t - crossings[prev_car][prev_lap], 3)
-                        if i and same_lap and prev_lap == n
-                        else None
-                    ),
-                    "pit": lap == n and n in pit_laps[car],
-                    "compound": compound,
-                    "tyre_age": age,
-                }
-            )
-        rows += [{"number": car, "out": True} for car in out]
-        frames.append(
-            {
-                "lap": n,
-                # Seconds since the start when the leader finished this lap (for the track map)
-                "time": round(leader_time - race_start, 2),
-                "order": rows,
-                "events": events.get(n, []),
-            }
-        )
-        previous_order = running_cars + out
 
     return {
         "season": result["season"],

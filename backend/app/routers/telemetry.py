@@ -144,6 +144,37 @@ async def _lap_trace(session_key: int, lap: dict) -> dict:
     }
 
 
+def _compare_traces(a: dict, b: dict) -> dict:
+    """The maths of a head-to-head, from two laps' time ("t") and distance ("d") arrays.
+
+    Both laps are scaled to the same length, so the same corner is at the same
+    distance. Returns that length, the scaled distances, the delta (time B needed
+    to reach each point minus time A needed: > 0 means A is ahead) on a
+    DELTA_STEP grid, and who was quicker through each of MINI_SECTORS parts.
+    """
+    length = float(np.mean([a["d"][-1], b["d"][-1]]))
+    d_a = a["d"] * (length / a["d"][-1])
+    d_b = b["d"] * (length / b["d"][-1])
+
+    grid = np.arange(0, length, DELTA_STEP)
+    delta = np.interp(grid, d_b, b["t"]) - np.interp(grid, d_a, a["t"])
+
+    edges = np.linspace(0, length, MINI_SECTORS + 1)
+    sector_a = np.diff(np.interp(edges, d_a, a["t"]))
+    sector_b = np.diff(np.interp(edges, d_b, b["t"]))
+    mini_sectors = [
+        {
+            "start": round(float(edges[i])),
+            "end": round(float(edges[i + 1])),
+            # Who got through this part of the lap quicker, and by how much
+            "faster": "a" if sector_a[i] <= sector_b[i] else "b",
+            "gain": round(float(abs(sector_a[i] - sector_b[i])), 3),
+        }
+        for i in range(MINI_SECTORS)
+    ]
+    return {"length": length, "d_a": d_a, "d_b": d_b, "grid": grid, "delta": delta, "mini_sectors": mini_sectors}
+
+
 @router.get("/{year}/{rnd}/compare")
 async def compare(
     year: str = Path(pattern=r"^\d{4}$"),
@@ -160,23 +191,13 @@ async def compare(
             raise HTTPException(404, f"No timed lap for car {car} in this session.")
     traces = await asyncio.gather(_lap_trace(key, best[a]), _lap_trace(key, best[b]))
 
-    # Scale both laps to the same length so the same corner is at the same distance
-    length = float(np.mean([tr["d"][-1] for tr in traces]))
-    for tr in traces:
-        tr["d"] = tr["d"] * (length / tr["d"][-1])
-
-    def time_at(tr, d):
-        return np.interp(d, tr["d"], tr["t"])
-
-    grid = np.arange(0, length, DELTA_STEP)
-    delta = time_at(traces[1], grid) - time_at(traces[0], grid)  # > 0: A is ahead
+    maths = _compare_traces(*traces)
+    for tr, d in zip(traces, (maths["d_a"], maths["d_b"]), strict=True):
+        tr["d"] = d
 
     # Track map from A's position data; each point gets A's distance at that moment
     ta = traces[0]
     track_d = np.interp(ta["location_t"], ta["t"], ta["d"])
-    edges = np.linspace(0, length, MINI_SECTORS + 1)
-    sector_a = np.diff(time_at(traces[0], edges))
-    sector_b = np.diff(time_at(traces[1], edges))
 
     def driver_payload(car: str, tr: dict) -> dict:
         lap, samples = tr["lap"], tr["samples"]
@@ -201,25 +222,16 @@ async def compare(
         "round": result["round"],
         "name": result["name"],
         "session": session,
-        "lap_length": round(length),
+        "lap_length": round(maths["length"]),
         "drivers": [driver_payload(a, traces[0]), driver_payload(b, traces[1])],
         "delta": {
-            "distance": grid.tolist(),
-            "seconds": [round(float(x), 3) for x in delta],
+            "distance": maths["grid"].tolist(),
+            "seconds": [round(float(x), 3) for x in maths["delta"]],
         },
         "track": {
             "x": [p["x"] for p in ta["locations"]],
             "y": [p["y"] for p in ta["locations"]],
             "distance": [round(float(x), 1) for x in track_d],
         },
-        "mini_sectors": [
-            {
-                "start": round(float(edges[i])),
-                "end": round(float(edges[i + 1])),
-                # Who got through this part of the lap quicker, and by how much
-                "faster": "a" if sector_a[i] <= sector_b[i] else "b",
-                "gain": round(float(abs(sector_a[i] - sector_b[i])), 3),
-            }
-            for i in range(MINI_SECTORS)
-        ],
+        "mini_sectors": maths["mini_sectors"],
     }

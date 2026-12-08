@@ -45,7 +45,7 @@ async def get(endpoint: str, refresh: bool = False, **params) -> list[dict]:
         async with httpx.AsyncClient(timeout=20) as client:
             r = await client.get(f"{BASE_URL}/{endpoint}", params=params)
     except httpx.HTTPError as e:
-        raise HTTPException(502, f"OpenF1 request failed: {e}")
+        raise HTTPException(502, f"OpenF1 request failed: {e}") from e
     if r.status_code == 401:
         raise LiveSessionLock()
     if r.status_code == 404:  # OpenF1 answers 404 when nothing matches

@@ -66,7 +66,7 @@ def retrieve(question: str, k: int = TOP_K) -> list[dict]:
             {"emb": emb, "words": _keyword_query(question), "n": CANDIDATES, "rrf": RRF_K, "k": k},
         )
         cols = [c.name for c in cur.description]
-        return [dict(zip(cols, row)) for row in cur.fetchall()]
+        return [dict(zip(cols, row, strict=True)) for row in cur.fetchall()]
 
 
 def source_info(chunk: dict) -> dict:

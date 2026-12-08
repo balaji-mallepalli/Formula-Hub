@@ -96,7 +96,7 @@ def ingest_document(reg: dict) -> int:
                 """,
                 [
                     (doc_id, c.article, c.heading, c.page, c.content, v)
-                    for c, v in zip(chunks, vectors)
+                    for c, v in zip(chunks, vectors, strict=True)
                 ],
             )
     return len(chunks)

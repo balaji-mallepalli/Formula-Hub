@@ -1,5 +1,7 @@
 # F1 Hub
 
+[![CI](https://github.com/balaji-mallepalli/f1-hub/actions/workflows/ci.yml/badge.svg)](https://github.com/balaji-mallepalli/f1-hub/actions/workflows/ci.yml)
+
 A Formula 1 fan hub: race countdown, season calendar, standings, race results, and an
 **AI assistant** that answers rules questions from the official FIA 2026 regulations
 (with article citations) and results, standings and championship maths from live data.
@@ -70,6 +72,22 @@ uvicorn app.main:app --port 8000
 cd frontend
 npm install
 npm run dev                       # http://localhost:5173
+```
+
+## Running the tests
+
+The tests run offline: Jolpica and OpenF1 are replaced by small hand-written
+responses, and they need no Gemini key or database. GitHub Actions runs them,
+plus both linters and the production build, on every push.
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+ruff check .
+pytest                            # replay, head-to-head, results, home, calendar
+
+cd frontend
+npm test                          # colour pairs, lap times, dates, tyres
 ```
 
 ## Notes

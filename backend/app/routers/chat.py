@@ -44,7 +44,7 @@ def chat(req: ChatRequest):
     try:
         llm.client()
     except llm.NotConfigured as e:
-        raise HTTPException(503, str(e))
+        raise HTTPException(503, str(e)) from e
 
     history = [t.model_dump() for t in req.history[-MAX_HISTORY:]]
 
