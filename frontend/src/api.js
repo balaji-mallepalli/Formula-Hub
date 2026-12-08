@@ -19,6 +19,8 @@ export const getSeason = (year) => request(`/calendar/${year}`)
 
 // kind: "drivers" | "constructors"
 export const getStandings = (year, kind) => request(`/standings/${year}/${kind}`)
+// Points after every round of a season, for the championship chart
+export const getStandingsProgress = (year) => request(`/standings/${year}/progress`)
 
 // round: a number, or "last" for the most recent race
 export const getResults = (year, round) => request(`/results/${year}/${round}`)

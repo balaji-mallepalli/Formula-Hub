@@ -10,7 +10,8 @@ A Formula 1 fan hub: race countdown, season calendar, standings, race results, a
 
 - **Home**: next race weekend with a live countdown and the session schedule in your timezone
 - **Calendar**: every round of a season; finished races link to their results
-- **Standings**: drivers' and constructors' championships with team colours
+- **Standings**: drivers' and constructors' championships, with a points-through-the-season chart
+  and, while a season is running, who can still mathematically win the title
 - **Results**: for every race, four tabs
   - Classification: positions gained, gaps and fastest lap
   - Tyre strategy: every driver's stints and pit stops

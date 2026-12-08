@@ -4,6 +4,7 @@ import pytest
 
 from app import openf1
 from app.config import BACKEND_DIR
+from app.routers import standings
 
 
 def test_unfaked_requests_are_blocked(client):
@@ -11,5 +12,6 @@ def test_unfaked_requests_are_blocked(client):
         client.get("/api/standings/2026/drivers")
 
 
-def test_openf1_cache_is_a_temporary_folder():
+def test_disk_caches_are_temporary_folders():
     assert not openf1.CACHE_DIR.is_relative_to(BACKEND_DIR)
+    assert not standings.PROGRESS_CACHE_DIR.is_relative_to(BACKEND_DIR)

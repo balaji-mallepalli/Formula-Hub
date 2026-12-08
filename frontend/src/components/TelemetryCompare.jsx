@@ -1,22 +1,11 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import { pairColors } from '../utils/colors'
 import { formatLapTime } from '../utils/time'
+import { useWidth } from '../utils/useWidth'
 
 const GUTTER = 52 // px left of the plots, for the y-axis labels
 const RIGHT = 12
 const DASH = '6 3' // driver B is dashed, so the two never rely on colour alone
-
-// Width of an element, kept up to date when the window resizes
-function useWidth() {
-  const ref = useRef(null)
-  const [width, setWidth] = useState(0)
-  useEffect(() => {
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width))
-    observer.observe(ref.current)
-    return () => observer.disconnect()
-  }, [])
-  return [ref, width]
-}
 
 // Index of the value in a sorted array closest to `value`
 function nearest(sorted, value) {

@@ -11,6 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import jolpica, openf1
+from app.routers import standings
 
 
 @pytest.fixture(autouse=True)
@@ -21,17 +22,20 @@ def no_network(monkeypatch, tmp_path):
     monkeypatch.setattr(httpx.AsyncClient, "send", blocked)
     monkeypatch.setattr(jolpica, "_cache", {})
     monkeypatch.setattr(openf1, "CACHE_DIR", tmp_path / "openf1")
+    monkeypatch.setattr(standings, "PROGRESS_CACHE_DIR", tmp_path / "progress")
 
 
 @pytest.fixture
 def fake_jolpica(monkeypatch):
-    """Fake Jolpica: fill the returned dict with {path: MRData}, e.g. {"2026/driverStandings": {...}}."""
+    """Fake Jolpica: fill the returned dict with {path: MRData}, e.g. {"2026/driverStandings": {...}}.
+    A later page of a paged list is keyed "path@offset", e.g. "2026/results@100"."""
     responses: dict[str, dict] = {}
 
-    async def get(path: str) -> dict:
-        if path not in responses:
-            raise AssertionError(f"Unexpected Jolpica request: {path}")
-        return responses[path]
+    async def get(path: str, offset: int = 0) -> dict:
+        key = f"{path}@{offset}" if offset else path
+        if key not in responses:
+            raise AssertionError(f"Unexpected Jolpica request: {key}")
+        return responses[key]
 
     monkeypatch.setattr(jolpica, "get", get)
     return responses

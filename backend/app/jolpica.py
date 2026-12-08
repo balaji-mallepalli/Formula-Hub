@@ -4,6 +4,7 @@ Jolpica allows roughly 4 requests/second and 500/hour, so responses are kept
 in memory for a few minutes instead of being fetched on every page load.
 """
 
+import asyncio
 import time
 
 import httpx
@@ -11,27 +12,81 @@ from fastapi import HTTPException
 
 BASE_URL = "https://api.jolpi.ca/ergast/f1"
 CACHE_SECONDS = 10 * 60
+PAGE_SIZE = 100  # the most Jolpica returns per request
+
+MIN_SPACING = 0.26  # seconds between request starts: stays under 4 a second
+RETRIES = 1  # Jolpica is sometimes very slow to answer; try a timed-out request once more
 
 _cache: dict[str, tuple[float, dict]] = {}
+_next_slot = 0.0
 
 
-async def get(path: str) -> dict:
-    """GET {BASE_URL}/{path}.json and return the "MRData" object."""
+async def _wait_for_slot() -> None:
+    """Space out request starts, so requests made at the same time don't burst
+    past the rate limit. (No await between reading and moving the slot, so two
+    tasks can never take the same one.)"""
+    global _next_slot
     now = time.monotonic()
-    hit = _cache.get(path)
+    slot = max(now, _next_slot)
+    _next_slot = slot + MIN_SPACING
+    if slot > now:
+        await asyncio.sleep(slot - now)
+
+
+async def get(path: str, offset: int = 0) -> dict:
+    """GET {BASE_URL}/{path}.json and return the "MRData" object.
+
+    Jolpica returns at most PAGE_SIZE rows; `offset` asks for a later page.
+    """
+    now = time.monotonic()
+    key = f"{path}@{offset}" if offset else path
+    hit = _cache.get(key)
     if hit and now - hit[0] < CACHE_SECONDS:
         return hit[1]
 
-    try:
-        async with httpx.AsyncClient(timeout=15) as client:
-            r = await client.get(f"{BASE_URL}/{path}.json", params={"limit": 100})
-            r.raise_for_status()
-    except httpx.HTTPError as e:
-        raise HTTPException(status_code=502, detail=f"Jolpica request failed: {e}") from e
+    params = {"limit": PAGE_SIZE}
+    if offset:
+        params["offset"] = offset
+    for attempt in range(RETRIES + 1):
+        await _wait_for_slot()
+        try:
+            async with httpx.AsyncClient(timeout=15) as client:
+                r = await client.get(f"{BASE_URL}/{path}.json", params=params)
+                r.raise_for_status()
+            break
+        except httpx.TimeoutException as e:
+            if attempt == RETRIES:
+                raise HTTPException(status_code=502, detail="Jolpica took too long to answer.") from e
+        except httpx.HTTPError as e:
+            raise HTTPException(status_code=502, detail=f"Jolpica request failed: {e}") from e
 
     data = r.json()["MRData"]
-    _cache[path] = (now, data)
+    _cache[key] = (now, data)
     return data
+
+
+async def get_races(path: str) -> list[dict]:
+    """Every race of a paged results list, e.g. "2026/results" (about 500 rows).
+
+    A race whose results run over a page boundary comes back in
+    two parts; they are joined again here.
+    """
+    first = await get(path)
+    total = int(first.get("total", 0))
+    # The other pages at once; _wait_for_slot spaces them out
+    rest = await asyncio.gather(*(get(path, offset) for offset in range(PAGE_SIZE, total, PAGE_SIZE)))
+    pages = [first, *rest]
+
+    races: dict[int, dict] = {}
+    for page in pages:
+        for race in page["RaceTable"]["Races"]:
+            rnd = int(race["round"])
+            rows_key = "SprintResults" if "SprintResults" in race else "Results"
+            if rnd in races:
+                races[rnd][rows_key] = races[rnd].get(rows_key, []) + race.get(rows_key, [])
+            else:
+                races[rnd] = {**race}  # a copy: the cached page itself must not change
+    return [races[rnd] for rnd in sorted(races)]
 
 
 def driver(d: dict) -> dict:

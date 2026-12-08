@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { getStandings } from '../api'
+import { getStandings, getStandingsProgress } from '../api'
+import ChampionshipChart from '../components/ChampionshipChart'
 import SeasonSelect from '../components/SeasonSelect'
 import Status from '../components/Status'
 import { teamColor } from '../utils/teams'
@@ -27,6 +28,20 @@ export default function Standings() {
   useEffect(() => {
     getStandings(year, kind).then(setData).catch(setError)
   }, [year, kind])
+
+  // The chart's data covers both tabs, so it only reloads when the season changes.
+  // It can take a few seconds the first time; the table shows meanwhile.
+  const [progress, setProgress] = useState({ year: null, data: null, error: null })
+  useEffect(() => {
+    let current = true
+    getStandingsProgress(year)
+      .then((data) => current && setProgress({ year, data, error: null }))
+      .catch((error) => current && setProgress({ year, data: null, error }))
+    return () => {
+      current = false
+    }
+  }, [year])
+  const chart = progress.year === year ? progress : { data: null, error: null }
 
   return (
     <div>
@@ -60,7 +75,19 @@ export default function Standings() {
       ) : data.standings.length === 0 ? (
         <p className="py-16 text-center text-gray-400">No races completed yet this season.</p>
       ) : (
-        <StandingsTable rows={data.standings} kind={kind} />
+        <>
+          {chart.data ? (
+            chart.data.rounds.length > 0 && (
+              // Keyed by season and tab, so the selected lines reset when either changes
+              <ChampionshipChart key={`${year}-${kind}`} data={chart.data} kind={kind} />
+            )
+          ) : (
+            <p className="mb-6 rounded-lg border border-f1-line bg-f1-panel px-4 py-3 text-sm text-gray-400">
+              {chart.error ? 'The points chart could not be loaded.' : 'Loading the points chart…'}
+            </p>
+          )}
+          <StandingsTable rows={data.standings} kind={kind} />
+        </>
       )}
     </div>
   )
