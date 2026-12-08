@@ -1,18 +1,74 @@
 // All backend calls go through "/api", which Vite proxies to FastAPI on :8000.
 
-// FastAPI errors look like {"detail": "..."}; fall back to the status code
+// FastAPI errors look like {"detail": "..."}, or for invalid input (422) a list of
+// {loc, msg}: show the first problem. Fall back to the status code.
+export function errorMessage(detail, status) {
+  if (typeof detail === 'string') return detail
+  const msg = Array.isArray(detail) && detail[0]?.msg
+  if (msg) {
+    const text = msg.replace(/^Value error, /, '')
+    return text[0].toUpperCase() + text.slice(1).replace(/\.?$/, '.')
+  }
+  return `Request failed (${status})`
+}
+
 async function toError(res) {
   const body = await res.json().catch(() => null)
-  const error = new Error(body?.detail ?? `Request failed (${res.status})`)
+  const error = new Error(errorMessage(body?.detail, res.status))
   error.status = res.status
   return error
 }
 
-async function request(path) {
-  const res = await fetch(`/api${path}`)
-  if (!res.ok) throw await toError(res)
-  return res.json()
+// The sign-in token (a JWT that lasts 24 h), kept between visits
+const TOKEN_KEY = 'f1hub-token'
+export const getToken = () => localStorage.getItem(TOKEN_KEY)
+export const setToken = (token) =>
+  token ? localStorage.setItem(TOKEN_KEY, token) : localStorage.removeItem(TOKEN_KEY)
+// Fired when the backend no longer accepts the token (expired, or the account is gone)
+export const SIGNED_OUT_EVENT = 'f1hub:signed-out'
+
+function authHeaders() {
+  const token = getToken()
+  return token ? { Authorization: `Bearer ${token}` } : {}
 }
+
+async function request(path, { method = 'GET', body } = {}) {
+  const res = await fetch(`/api${path}`, {
+    method,
+    headers: { ...authHeaders(), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  if (res.status === 401 && getToken()) {
+    setToken(null)
+    window.dispatchEvent(new Event(SIGNED_OUT_EVENT))
+  }
+  if (!res.ok) throw await toError(res)
+  return res.status === 204 ? null : res.json()
+}
+
+// Accounts
+export const register = (name, email, password) =>
+  request('/auth/register', { method: 'POST', body: { name, email, password } })
+export const login = (email, password) => request('/auth/login', { method: 'POST', body: { email, password } })
+export const getMe = () => request('/auth/me')
+// changes: any of { name, favourite_driver, favourite_team } (null clears a favourite)
+export const updateMe = (changes) => request('/auth/me', { method: 'PATCH', body: changes })
+
+// Predictions game
+export const getNextPrediction = () => request('/predictions/next')
+export const getPrediction = (year, round) => request(`/predictions/${year}/${round}`)
+// picks: { p1, p2, p3, pole, fastest_lap } as driver ids
+export const savePrediction = (year, round, picks) =>
+  request(`/predictions/${year}/${round}`, { method: 'PUT', body: picks })
+export const getLeaderboard = (year) => request(`/predictions/${year}/leaderboard`)
+export const getMyPredictions = (year) => request(`/predictions/${year}/mine`)
+
+// Saved Ask AI conversations (signed in)
+export const listChats = () => request('/chats')
+export const getChat = (id) => request(`/chats/${id}`)
+export const createChat = (messages) => request('/chats', { method: 'POST', body: { messages } })
+export const updateChat = (id, messages) => request(`/chats/${id}`, { method: 'PUT', body: { messages } })
+export const deleteChat = (id) => request(`/chats/${id}`, { method: 'DELETE' })
 
 export const getHome = () => request('/home')
 export const getSeason = (year) => request(`/calendar/${year}`)

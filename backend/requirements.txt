@@ -8,3 +8,6 @@ psycopg[binary,pool]
 pgvector
 pymupdf
 numpy
+bcrypt
+PyJWT
+email-validator

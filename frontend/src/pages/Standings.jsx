@@ -1,8 +1,10 @@
+import { Star } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { getStandings, getStandingsProgress } from '../api'
 import ChampionshipChart from '../components/ChampionshipChart'
 import SeasonSelect from '../components/SeasonSelect'
 import Status from '../components/Status'
+import { useAuth } from '../context/AuthContext'
 import { teamColor } from '../utils/teams'
 import { CURRENT_YEAR } from '../utils/time'
 
@@ -16,6 +18,8 @@ export default function Standings() {
   const [kind, setKind] = useState('drivers')
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
+  const { user } = useAuth()
+  const favourite = kind === 'drivers' ? user?.favourite_driver : user?.favourite_team
 
   // Clear old data while the new table loads
   const select = (newYear, newKind) => {
@@ -79,21 +83,21 @@ export default function Standings() {
           {chart.data ? (
             chart.data.rounds.length > 0 && (
               // Keyed by season and tab, so the selected lines reset when either changes
-              <ChampionshipChart key={`${year}-${kind}`} data={chart.data} kind={kind} />
+              <ChampionshipChart key={`${year}-${kind}-${favourite}`} data={chart.data} kind={kind} favourite={favourite} />
             )
           ) : (
             <p className="mb-6 rounded-lg border border-f1-line bg-f1-panel px-4 py-3 text-sm text-gray-400">
               {chart.error ? 'The points chart could not be loaded.' : 'Loading the points chart…'}
             </p>
           )}
-          <StandingsTable rows={data.standings} kind={kind} />
+          <StandingsTable rows={data.standings} kind={kind} favourite={favourite} />
         </>
       )}
     </div>
   )
 }
 
-function StandingsTable({ rows, kind }) {
+function StandingsTable({ rows, kind, favourite }) {
   const leaderPoints = rows[0].points || 1
 
   return (
@@ -111,8 +115,10 @@ function StandingsTable({ rows, kind }) {
         <tbody className="divide-y divide-f1-line">
           {rows.map((row) => {
             const color = teamColor(row.team?.id)
+            const id = row.driver?.id ?? row.team.id
+            const mine = id === favourite
             return (
-              <tr key={row.driver?.id ?? row.team.id} className="hover:bg-white/5">
+              <tr key={id} className={mine ? 'bg-white/5' : 'hover:bg-white/5'}>
                 <td className="px-4 py-3 font-semibold tabular-nums text-gray-300">{row.position}</td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
@@ -124,6 +130,9 @@ function StandingsTable({ rows, kind }) {
                       </div>
                     ) : (
                       <span className="font-semibold">{row.team.name}</span>
+                    )}
+                    {mine && (
+                      <Star size={14} strokeWidth={1.75} className="shrink-0 text-gray-400" aria-label="Your favourite" />
                     )}
                   </div>
                 </td>

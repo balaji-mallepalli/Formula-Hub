@@ -13,6 +13,7 @@ from fastapi import HTTPException
 BASE_URL = "https://api.jolpi.ca/ergast/f1"
 CACHE_SECONDS = 10 * 60
 PAGE_SIZE = 100  # the most Jolpica returns per request
+ROW_KEYS = ("Results", "SprintResults", "QualifyingResults")
 
 MIN_SPACING = 0.26  # seconds between request starts: stays under 4 a second
 RETRIES = 1  # Jolpica is sometimes very slow to answer; try a timed-out request once more
@@ -81,7 +82,8 @@ async def get_races(path: str) -> list[dict]:
     for page in pages:
         for race in page["RaceTable"]["Races"]:
             rnd = int(race["round"])
-            rows_key = "SprintResults" if "SprintResults" in race else "Results"
+            # Race, sprint and qualifying lists keep their rows under different keys
+            rows_key = next((k for k in ROW_KEYS if k in race), "Results")
             if rnd in races:
                 races[rnd][rows_key] = races[rnd].get(rows_key, []) + race.get(rows_key, [])
             else:

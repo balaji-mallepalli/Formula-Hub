@@ -51,10 +51,11 @@ function Swatch({ color, dashed }) {
 }
 
 /** Points after every round, as a line per driver or team (with toggles and a hover tooltip). */
-export default function ChampionshipChart({ data, kind }) {
+export default function ChampionshipChart({ data, kind, favourite }) {
   const all = series(data, kind)
   const [selected, setSelected] = useState(
-    () => new Set(all.slice(0, kind === 'drivers' ? DEFAULT_DRIVERS : all.length).map((s) => s.key)),
+    // The top of the table, plus the signed-in user's favourite
+    () => new Set([...all.slice(0, kind === 'drivers' ? DEFAULT_DRIVERS : all.length).map((s) => s.key), favourite]),
   )
   const [hoverRound, setHoverRound] = useState(null) // index into data.rounds
   const [hoverKey, setHoverKey] = useState(null) // a legend chip under the pointer

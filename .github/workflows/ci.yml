@@ -12,6 +12,24 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    # Accounts, predictions and saved chats are tested against a real Postgres
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: f1hub
+          POSTGRES_PASSWORD: f1hub
+          POSTGRES_DB: f1hub
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U f1hub"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://f1hub:f1hub@localhost:5432/f1hub
+      REQUIRE_DB: "1"  # fail, don't skip, if the database tests can't run
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -22,7 +40,7 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - name: Lint
         run: ruff check .
-      # Offline: the tests fake Jolpica and OpenF1, and need no Gemini key or database
+      # Offline: the tests fake Jolpica and OpenF1 and need no Gemini key
       - name: Test
         run: pytest
 

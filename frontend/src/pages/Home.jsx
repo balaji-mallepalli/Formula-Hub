@@ -2,14 +2,17 @@ import { Timer } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getHome } from '../api'
+import FavouritesCard from '../components/FavouritesCard'
 import NextRaceCard from '../components/NextRaceCard'
 import Status from '../components/Status'
+import { useAuth } from '../context/AuthContext'
 import { teamColor } from '../utils/teams'
 import { formatDay } from '../utils/time'
 
 export default function Home() {
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
+  const { user } = useAuth()
 
   useEffect(() => {
     getHome().then(setData).catch(setError)
@@ -26,6 +29,10 @@ export default function Home() {
         <SeasonVerdict season={season} nextSeason={nextSeason} />
       ) : (
         <p className="py-16 text-center text-gray-400">No race data yet.</p>
+      )}
+
+      {season && (user?.favourite_driver || user?.favourite_team) && (
+        <FavouritesCard user={user} year={season.year} lastRace={season.last_race} />
       )}
 
       {season && (

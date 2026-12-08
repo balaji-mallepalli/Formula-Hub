@@ -8,11 +8,15 @@ import logging  # noqa: E402
 from contextlib import asynccontextmanager  # noqa: E402
 
 import psycopg  # noqa: E402
-from fastapi import FastAPI  # noqa: E402
+from fastapi import FastAPI, Request  # noqa: E402
+from fastapi.responses import JSONResponse  # noqa: E402
+from psycopg_pool import PoolTimeout  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
 from app.db import init_db  # noqa: E402
-from app.routers import calendar, chat, home, replay, results, standings, strategy, telemetry  # noqa: E402
+from app.routers import (  # noqa: E402
+    auth, calendar, chat, chats, home, predictions, replay, results, standings, strategy, telemetry,
+)
 
 log = logging.getLogger("uvicorn.error")
 
@@ -24,7 +28,7 @@ async def lifespan(app: FastAPI):
     try:
         init_db()
     except psycopg.OperationalError:
-        log.warning("Database not reachable; chat is disabled. Run: docker compose up -d")
+        log.warning("Database not reachable; chat and accounts are disabled. Run: docker compose up -d")
     yield
 
 
@@ -45,6 +49,20 @@ app.include_router(strategy.router)
 app.include_router(replay.router)
 app.include_router(telemetry.router)
 app.include_router(chat.router)
+app.include_router(auth.router)
+app.include_router(predictions.router)
+app.include_router(chats.router)
+
+
+# Accounts, predictions and saved chats live in Postgres. If it isn't running,
+# say so plainly instead of a bare 500.
+@app.exception_handler(psycopg.OperationalError)
+@app.exception_handler(PoolTimeout)
+async def database_down(request: Request, exc: Exception):
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "Accounts need the database, which isn't running (docker compose up -d)."},
+    )
 
 
 @app.get("/api/health")

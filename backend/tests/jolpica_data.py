@@ -102,3 +102,17 @@ def constructor_standings(season: int, rnd: int, rows: list[tuple[str, float, in
             ],
         }]
     return {"StandingsTable": {"season": str(season), "StandingsLists": lists}}
+
+
+def drivers_table(codes: list[str]) -> dict:
+    return {"DriverTable": {"Drivers": [driver(c) for c in codes]}}
+
+
+def constructors_table(codes: list[str]) -> dict:
+    return {"ConstructorTable": {"Constructors": [constructor(c) for c in codes]}}
+
+
+def qualifying(season: int, rnd: int, date: str, codes: list[str]) -> dict:
+    r = race(season, rnd, date)
+    r["QualifyingResults"] = [{"position": str(i + 1), "Driver": driver(c)} for i, c in enumerate(codes)]
+    return r

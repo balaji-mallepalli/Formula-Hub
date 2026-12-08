@@ -19,9 +19,14 @@ A Formula 1 fan hub: race countdown, season calendar, standings, race results, a
     and Safety Car / red flag periods (0.25×–4×)
   - Head-to-head: two drivers' fastest laps compared (speed, throttle, brake, gear, time gap)
     with a track map of who was faster where
+- **Predictions**: pick each race's podium, pole and fastest lap before qualifying starts
+  (up to 45 points a race), see everyone's picks once they lock, and a season leaderboard
+- **Accounts**: sign up with email and password (bcrypt, 24 h JWT); pick a favourite driver
+  and team to follow on the home page and highlight in the standings
 - **Ask AI**: a floating chat button on every page; Gemini with tools
   - `search_regulations`: RAG over the FIA 2026 F1 Regulations (Sections A–C)
   - `get_driver_standings`, `get_constructor_standings`, `get_race_results`, `get_season_calendar`
+  - signed-in users' chats are saved to their account, with a history to reopen them
 
 ## How the AI part works
 
@@ -60,6 +65,10 @@ pip install -r requirements.txt
 copy .env.example .env            # then put your GEMINI_API_KEY in .env
 ```
 
+Accounts, predictions and saved chats use the same Postgres database. `SECRET_KEY`
+in `.env` signs the sign-in tokens; leave it empty locally and one is generated
+into `backend/cache/secret_key`.
+
 Download the three regulation PDFs listed in `backend/data/regulations/regulations.json`
 into that folder, named as in its `file` fields (`A_general.pdf`, `B_sporting.pdf`,
 `C_technical.pdf`), then:
@@ -78,17 +87,20 @@ npm run dev                       # http://localhost:5173
 ## Running the tests
 
 The tests run offline: Jolpica and OpenF1 are replaced by small hand-written
-responses, and they need no Gemini key or database. GitHub Actions runs them,
-plus both linters and the production build, on every push.
+responses, and they need no Gemini key. The account, prediction and chat tests use
+a separate `f1hub_test` database on the Docker Postgres, and are skipped when it
+isn't running (set `REQUIRE_DB=1` to make that a failure, as CI does). GitHub Actions
+runs them with a Postgres service, plus both linters and the production build, on
+every push.
 
 ```bash
 cd backend
 pip install -r requirements-dev.txt
 ruff check .
-pytest                            # replay, head-to-head, results, home, calendar
+pytest                            # replay, head-to-head, results, accounts, predictions, chats
 
 cd frontend
-npm test                          # colour pairs, lap times, dates, tyres
+npm test                          # colour pairs, lap times, dates, tyres, picks
 ```
 
 ## Notes

@@ -1,6 +1,8 @@
-import { CircleAlert, Search, Table2, X } from 'lucide-react'
+import { ArrowLeft, CircleAlert, History, Search, Table2, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { streamChat } from '../api'
+import { createChat, deleteChat, getChat, listChats, streamChat, updateChat } from '../api'
+import { useAuth } from '../context/AuthContext'
+import { formatDate } from '../utils/time'
 import Answer from './Answer'
 
 const STARTERS = [
@@ -10,8 +12,10 @@ const STARTERS = [
   'What is the minimum weight of a 2026 F1 car?',
 ]
 
-// The conversation is kept for the browser tab's session, so a page reload doesn't lose it
+// The conversation is kept for the browser tab's session, so a page reload doesn't lose it.
+// Signed-in users' chats are also saved to their account (CHAT_ID_KEY: which saved chat this is).
 const STORAGE_KEY = 'f1hub-chat'
+const CHAT_ID_KEY = 'f1hub-chat-id'
 
 function loadMessages() {
   try {
@@ -21,15 +25,23 @@ function loadMessages() {
   }
 }
 
+const loadChatId = () => Number(sessionStorage.getItem(CHAT_ID_KEY)) || null
+
 /** The chat itself: messages, starter questions and the input box.
  *  Lives inside the floating ChatWidget; `open` says whether it is on screen. */
 export default function ChatPanel({ open, onClose }) {
   // Each message: { role: "user" | "assistant", content, steps?, sources?, error?, streaming? }
   const [messages, setMessages] = useState(loadMessages)
   const [input, setInput] = useState('')
+  const [chatId, setChatId] = useState(loadChatId)
+  const [showHistory, setShowHistory] = useState(false)
+  const [saveFailed, setSaveFailed] = useState(false)
+  const { user, loading: authLoading } = useAuth()
   const busy = messages.at(-1)?.streaming
   const scrollRef = useRef(null)
   const inputRef = useRef(null)
+  const lastSaved = useRef(null) // the messages as last saved, to skip saves that change nothing
+  const saving = useRef(Promise.resolve()) // saves run one after another
 
   // Keep the newest message in view (scrolling the panel only, never the page)
   useEffect(() => {
@@ -41,10 +53,65 @@ export default function ChatPanel({ open, onClose }) {
     if (open) inputRef.current?.focus()
   }, [open])
 
-  // Save finished conversations
+  // Save finished conversations: for the tab's session, and to the account when signed in.
+  // A guest's conversation is saved to the account too once they sign in.
   useEffect(() => {
-    if (!busy) sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages))
-  }, [messages, busy])
+    if (busy) return
+    const json = JSON.stringify(messages)
+    sessionStorage.setItem(STORAGE_KEY, json)
+    if (!user || !messages.length || json === lastSaved.current) return
+    lastSaved.current = json
+    saving.current = saving.current.then(async () => {
+      try {
+        if (chatId) {
+          await updateChat(chatId, messages)
+        } else {
+          const chat = await createChat(messages)
+          setChatId(chat.id)
+        }
+        setSaveFailed(false)
+      } catch (e) {
+        if (e.status === 404) setChatId(null) // deleted elsewhere: saved as a new chat next time
+        lastSaved.current = null
+        setSaveFailed(true)
+      }
+    })
+  }, [messages, busy, user, chatId])
+
+  useEffect(() => {
+    if (chatId) sessionStorage.setItem(CHAT_ID_KEY, chatId)
+    else sessionStorage.removeItem(CHAT_ID_KEY)
+  }, [chatId])
+
+  // Signing out clears the chat, so the next person on this computer doesn't see it
+  const signedInAs = useRef(null)
+  useEffect(() => {
+    if (authLoading) return
+    if (signedInAs.current && !user) {
+      setMessages([])
+      setChatId(null)
+      setShowHistory(false)
+      setSaveFailed(false)
+    }
+    signedInAs.current = user?.id ?? null
+  }, [user, authLoading])
+
+  function newChat() {
+    setMessages([])
+    setChatId(null)
+    setShowHistory(false)
+    setSaveFailed(false)
+    inputRef.current?.focus()
+  }
+
+  async function openChat(id) {
+    const chat = await getChat(id)
+    lastSaved.current = JSON.stringify(chat.messages)
+    setMessages(chat.messages)
+    setChatId(chat.id)
+    setShowHistory(false)
+    setSaveFailed(false)
+  }
 
   // Update the last (assistant) message while its answer streams in
   const updateLast = (change) =>
@@ -59,6 +126,7 @@ export default function ChatPanel({ open, onClose }) {
       .map(({ role, content }) => ({ role, content }))
 
     setInput('')
+    setShowHistory(false)
     setMessages((msgs) => [
       ...msgs,
       { role: 'user', content: question },
@@ -80,35 +148,74 @@ export default function ChatPanel({ open, onClose }) {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex items-center gap-3 border-b border-f1-line px-4 py-3">
-        <h2 className="text-lg font-semibold">Ask F1 Hub</h2>
-        {messages.length > 0 && (
-          <button
-            onClick={() => setMessages([])}
-            disabled={busy}
-            className="ml-auto rounded px-2 py-1 text-sm text-gray-400 transition-colors hover:text-white disabled:opacity-40"
-          >
-            New chat
-          </button>
+      <header className="flex items-center gap-1 border-b border-f1-line px-4 py-3">
+        {showHistory ? (
+          <>
+            <button
+              onClick={() => setShowHistory(false)}
+              aria-label="Back to the chat"
+              className="-ml-1 rounded p-1 text-gray-400 transition-colors hover:text-white"
+            >
+              <ArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+            <h2 className="ml-1 text-lg font-semibold">Your chats</h2>
+          </>
+        ) : (
+          <h2 className="text-lg font-semibold">Ask F1 Hub</h2>
         )}
-        <button
-          onClick={onClose}
-          aria-label="Close chat"
-          className={`rounded p-1 text-gray-400 transition-colors hover:text-white ${
-            messages.length ? '' : 'ml-auto'
-          }`}
-        >
-          <X size={18} strokeWidth={1.75} aria-hidden="true" />
-        </button>
+        <div className="ml-auto flex items-center gap-1">
+          {(messages.length > 0 || showHistory) && (
+            <button
+              onClick={newChat}
+              disabled={busy}
+              className="rounded px-2 py-1 text-sm text-gray-400 transition-colors hover:text-white disabled:opacity-40"
+            >
+              New chat
+            </button>
+          )}
+          {user && !showHistory && (
+            <button
+              onClick={() => setShowHistory(true)}
+              disabled={busy}
+              aria-label="Your chats"
+              title="Your chats"
+              className="rounded p-1 text-gray-400 transition-colors hover:text-white disabled:opacity-40"
+            >
+              <History size={18} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          )}
+          <button
+            onClick={onClose}
+            aria-label="Close chat"
+            className="rounded p-1 text-gray-400 transition-colors hover:text-white"
+          >
+            <X size={18} strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        </div>
       </header>
 
-      <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
-        {messages.length === 0 ? (
-          <Welcome onPick={ask} />
-        ) : (
-          messages.map((m, i) => <Message key={i} message={m} />)
-        )}
-      </div>
+      {showHistory ? (
+        <ChatHistory
+          current={chatId}
+          onOpen={openChat}
+          onDeleted={(id) => {
+            // Deleting the open chat empties it, but the list stays open
+            if (id === chatId) {
+              setMessages([])
+              setChatId(null)
+            }
+          }}
+        />
+      ) : (
+        <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
+          {messages.length === 0 ? (
+            <Welcome onPick={ask} signedIn={Boolean(user)} />
+          ) : (
+            messages.map((m, i) => <Message key={i} message={m} />)
+          )}
+          {saveFailed && <p className="text-center text-xs text-gray-500">This chat couldn't be saved to your account.</p>}
+        </div>
+      )}
 
       <div className="border-t border-f1-line p-3">
         <form
@@ -150,7 +257,7 @@ export default function ChatPanel({ open, onClose }) {
   )
 }
 
-function Welcome({ onPick }) {
+function Welcome({ onPick, signedIn }) {
   return (
     <div className="py-2">
       <p className="text-sm text-gray-400">
@@ -168,6 +275,69 @@ function Welcome({ onPick }) {
           </button>
         ))}
       </div>
+      {!signedIn && <p className="mt-4 text-xs text-gray-500">Sign in to keep your chats between visits.</p>}
+    </div>
+  )
+}
+
+/** The signed-in user's saved chats, newest first. */
+function ChatHistory({ current, onOpen, onDeleted }) {
+  const [chats, setChats] = useState(null)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    listChats().then(setChats).catch(setError)
+  }, [])
+
+  async function remove(id) {
+    try {
+      await deleteChat(id)
+      setChats((list) => list.filter((c) => c.id !== id))
+      onDeleted(id)
+    } catch (e) {
+      setError(e)
+    }
+  }
+
+  return (
+    <div className="flex-1 overflow-y-auto px-2 py-2">
+      {error ? (
+        <p className="px-2 py-4 text-sm text-f1-red">{error.message}</p>
+      ) : !chats ? (
+        <p className="animate-pulse px-2 py-4 text-sm text-gray-400">Loading…</p>
+      ) : chats.length === 0 ? (
+        <p className="px-2 py-4 text-sm text-gray-400">
+          No saved chats yet. Conversations are saved here after each answer.
+        </p>
+      ) : (
+        <ul className="space-y-0.5">
+          {chats.map((c) => (
+            <li
+              key={c.id}
+              className={`group flex items-center rounded-lg transition-colors hover:bg-white/5 ${
+                c.id === current ? 'bg-white/10' : ''
+              }`}
+            >
+              <button
+                onClick={() => onOpen(c.id).catch(setError)}
+                aria-current={c.id === current ? 'true' : undefined}
+                className="min-w-0 flex-1 px-3 py-2 text-left"
+              >
+                <span className="block truncate text-sm font-medium">{c.title}</span>
+                <span className="block text-xs text-gray-500">{formatDate(c.updated_at)}</span>
+              </button>
+              <button
+                onClick={() => remove(c.id)}
+                aria-label={`Delete "${c.title}"`}
+                title="Delete"
+                className="mr-1 rounded p-1.5 text-gray-500 transition-colors hover:text-f1-red"
+              >
+                <Trash2 size={15} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }
