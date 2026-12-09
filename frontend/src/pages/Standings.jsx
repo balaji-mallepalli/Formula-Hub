@@ -1,10 +1,12 @@
 import { Star } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { getStandings, getStandingsProgress } from '../api'
 import ChampionshipChart from '../components/ChampionshipChart'
 import SeasonSelect from '../components/SeasonSelect'
 import Status from '../components/Status'
 import { useAuth } from '../context/AuthContext'
+import { driverPath, teamPath } from '../utils/links'
 import { teamColor } from '../utils/teams'
 import { CURRENT_YEAR } from '../utils/time'
 
@@ -90,14 +92,14 @@ export default function Standings() {
               {chart.error ? 'The points chart could not be loaded.' : 'Loading the points chart…'}
             </p>
           )}
-          <StandingsTable rows={data.standings} kind={kind} favourite={favourite} />
+          <StandingsTable rows={data.standings} kind={kind} favourite={favourite} year={year} />
         </>
       )}
     </div>
   )
 }
 
-function StandingsTable({ rows, kind, favourite }) {
+function StandingsTable({ rows, kind, favourite, year }) {
   const leaderPoints = rows[0].points || 1
 
   return (
@@ -125,11 +127,15 @@ function StandingsTable({ rows, kind, favourite }) {
                     <span className="h-6 w-1 rounded" style={{ background: color }} />
                     {kind === 'drivers' ? (
                       <div>
-                        <span className="font-semibold">{row.driver.name}</span>
+                        <Link to={driverPath(row.driver.id, year)} className="font-semibold hover:underline">
+                          {row.driver.name}
+                        </Link>
                         <span className="ml-2 text-sm text-gray-400">{row.driver.code}</span>
                       </div>
                     ) : (
-                      <span className="font-semibold">{row.team.name}</span>
+                      <Link to={teamPath(row.team.id, year)} className="font-semibold hover:underline">
+                        {row.team.name}
+                      </Link>
                     )}
                     {mine && (
                       <Star size={14} strokeWidth={1.75} className="shrink-0 text-gray-400" aria-label="Your favourite" />
@@ -138,7 +144,11 @@ function StandingsTable({ rows, kind, favourite }) {
                 </td>
                 {kind === 'drivers' && (
                   <td className="hidden px-4 py-3 text-gray-400 md:table-cell">
-                    {row.team?.name}
+                    {row.team && (
+                      <Link to={teamPath(row.team.id, year)} className="hover:text-white">
+                        {row.team.name}
+                      </Link>
+                    )}
                   </td>
                 )}
                 <td className="px-4 py-3 text-right tabular-nums">{row.wins}</td>

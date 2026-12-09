@@ -1,6 +1,8 @@
 import { Star } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { getResults, getStandings } from '../api'
+import { driverPath, teamPath } from '../utils/links'
 import { teamColor } from '../utils/teams'
 
 const ordinal = (n) => {
@@ -64,6 +66,7 @@ export default function FavouritesCard({ user, year, lastRace }) {
       key: 'driver',
       label: 'Your driver',
       name: driver.driver.name,
+      to: driverPath(driverId, year),
       color: teamColor(driver.team?.id),
       position: driver.position,
       points: driver.points,
@@ -76,6 +79,7 @@ export default function FavouritesCard({ user, year, lastRace }) {
       key: 'team',
       label: 'Your team',
       name: team.team.name,
+      to: teamPath(teamId, year),
       color: teamColor(team.team.id),
       position: team.position,
       points: team.points,
@@ -95,7 +99,11 @@ export default function FavouritesCard({ user, year, lastRace }) {
               {item.label}
             </p>
             <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-4">
-              <h2 className="truncate text-xl font-semibold">{item.name}</h2>
+              <h2 className="truncate text-xl font-semibold">
+                <Link to={item.to} className="hover:underline">
+                  {item.name}
+                </Link>
+              </h2>
               <p className="text-sm text-gray-300">
                 <span className="text-2xl font-semibold text-white tabular-nums">{ordinal(Number(item.position))}</span>{' '}
                 with <span className="tabular-nums">{item.points}</span> points

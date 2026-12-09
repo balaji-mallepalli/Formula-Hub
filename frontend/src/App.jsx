@@ -5,12 +5,15 @@ import ProtectedRoute from './components/ProtectedRoute'
 import { AuthProvider } from './context/AuthContext'
 import Account from './pages/Account'
 import Calendar from './pages/Calendar'
+import Driver from './pages/Driver'
+import Drivers from './pages/Drivers'
 import Home from './pages/Home'
 import Login from './pages/Login'
 import Predict from './pages/Predict'
 import Register from './pages/Register'
 import Results from './pages/Results'
 import Standings from './pages/Standings'
+import Team from './pages/Team'
 
 export default function App() {
   return (
@@ -23,6 +26,9 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/calendar" element={<Calendar />} />
             <Route path="/standings" element={<Standings />} />
+            <Route path="/drivers" element={<Drivers />} />
+            <Route path="/drivers/:id" element={<Driver />} />
+            <Route path="/teams/:id" element={<Team />} />
             <Route path="/results/:year?/:round?" element={<Results />} />
             <Route path="/predict/:year?/:round?" element={<Predict />} />
             <Route path="/login" element={<Login />} />

@@ -7,6 +7,7 @@ const links = [
   { to: '/', label: 'Home', desktopOnly: true },
   { to: '/calendar', label: 'Calendar' },
   { to: '/standings', label: 'Standings' },
+  { to: '/drivers', label: 'Drivers' },
   { to: '/results', label: 'Results' },
   { to: '/predict', label: 'Predict' },
 ]
@@ -39,7 +40,7 @@ export default function Navbar() {
             </NavLink>
           )}
         </div>
-        <ul className="flex w-full justify-between gap-6 text-sm font-medium sm:w-auto sm:justify-start">
+        <ul className="flex w-full justify-between gap-3 text-sm font-medium sm:w-auto sm:justify-start sm:gap-6">
           {links.map(({ to, label, desktopOnly }) => (
             <li key={to} className={desktopOnly ? 'max-sm:hidden' : ''}>
               <NavLink

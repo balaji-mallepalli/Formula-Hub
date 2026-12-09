@@ -19,6 +19,12 @@ A Formula 1 fan hub: race countdown, season calendar, standings, race results, a
     and Safety Car / red flag periods (0.25×–4×)
   - Head-to-head: two drivers' fastest laps compared (speed, throttle, brake, gear, time gap)
     with a track map of who was faster where
+- **Drivers and teams**: the grid of every season, and a page for each driver and team
+  - Career: titles, starts, wins, podiums, poles and fastest laps (one small Jolpica request each)
+  - Season: the points chart, a team-mate head-to-head (qualifying, race, points) and every race
+    beside the team-mate's, even when a driver changed team mid-season
+  - Titles come from `backend/app/data/champions.json`, built once by
+    `python -m scripts.build_champions`; seasons that end later are looked up at runtime
 - **Predictions**: pick each race's podium, pole and fastest lap before qualifying starts
   (up to 45 points a race), see everyone's picks once they lock, and a season leaderboard
 - **Accounts**: sign up with email and password (bcrypt, 24 h JWT) or with Google; pick a

@@ -17,7 +17,8 @@ from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from app.config import STATIC_DIR  # noqa: E402
 from app.db import init_db  # noqa: E402
 from app.routers import (  # noqa: E402
-    auth, calendar, chat, chats, home, predictions, replay, results, standings, strategy, telemetry,
+    auth, calendar, chat, chats, drivers, home, predictions, replay, results, standings, strategy, teams,
+    telemetry,
 )
 
 log = logging.getLogger("uvicorn.error")
@@ -54,6 +55,8 @@ app.include_router(chat.router)
 app.include_router(auth.router)
 app.include_router(predictions.router)
 app.include_router(chats.router)
+app.include_router(drivers.router)
+app.include_router(teams.router)
 
 
 # Accounts, predictions and saved chats live in Postgres. If it isn't running,

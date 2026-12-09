@@ -1,27 +1,14 @@
-import { useEffect, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { getReplay, getResults, getSeason, getSessionLaps, getStrategy, getTelemetry } from '../api'
 import RaceReplay from '../components/RaceReplay'
 import SeasonSelect from '../components/SeasonSelect'
 import Status from '../components/Status'
 import StrategyChart from '../components/StrategyChart'
 import TelemetryCompare from '../components/TelemetryCompare'
+import { driverPath, teamPath } from '../utils/links'
 import { teamColor } from '../utils/teams'
 import { CURRENT_YEAR, formatDay, formatLapTime, isPast } from '../utils/time'
-
-// Fetches `load()` whenever `key` changes. The response is stored with its key,
-// so data from the previous key is never mistaken for the new one; it's only
-// handed back as `previous`, for views that keep showing it (dimmed) while loading.
-function useKeyedFetch(key, load) {
-  const [state, setState] = useState({ key: null })
-  useEffect(() => {
-    load()
-      .then((data) => setState({ key, data }))
-      .catch((error) => setState({ key, error }))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key])
-  return state.key === key ? state : { loading: true, previous: state.data }
-}
+import { useKeyedFetch } from '../utils/useKeyedFetch'
 
 export default function Results() {
   const params = useParams()
@@ -98,7 +85,7 @@ export default function Results() {
       ) : view === 'h2h' ? (
         <HeadToHeadTab year={year} round={result.data.round} />
       ) : (
-        <ResultsTable rows={result.data.results} />
+        <ResultsTable rows={result.data.results} year={year} />
       )}
     </div>
   )
@@ -233,7 +220,7 @@ function PositionChange({ grid, position }) {
   )
 }
 
-function ResultsTable({ rows }) {
+function ResultsTable({ rows, year }) {
   return (
     <div className="overflow-x-auto rounded-lg border border-f1-line bg-f1-panel">
       <table className="w-full text-left">
@@ -259,11 +246,17 @@ function ResultsTable({ rows }) {
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
                     <span className="h-6 w-1 rounded" style={{ background: teamColor(r.team.id) }} />
-                    <span className="font-semibold">{r.driver.name}</span>
+                    <Link to={driverPath(r.driver.id, year)} className="font-semibold hover:underline">
+                      {r.driver.name}
+                    </Link>
                     <span className="text-sm text-gray-400">{r.driver.code}</span>
                   </div>
                 </td>
-                <td className="hidden px-4 py-3 text-gray-400 md:table-cell">{r.team.name}</td>
+                <td className="hidden px-4 py-3 text-gray-400 md:table-cell">
+                  <Link to={teamPath(r.team.id, year)} className="hover:text-white">
+                    {r.team.name}
+                  </Link>
+                </td>
                 <td className="px-4 py-3 text-right tabular-nums">
                   <span className="mr-2">{r.grid || 'PL'}</span>
                   <PositionChange grid={r.grid} position={r.position} />

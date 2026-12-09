@@ -35,7 +35,7 @@ def fake_jolpica(monkeypatch):
     A later page of a paged list is keyed "path@offset", e.g. "2026/results@100"."""
     responses: dict[str, dict] = {}
 
-    async def get(path: str, offset: int = 0) -> dict:
+    async def get(path: str, offset: int = 0, limit: int = jolpica.PAGE_SIZE, cache_seconds: float = 0) -> dict:
         key = f"{path}@{offset}" if offset else path
         if key not in responses:
             raise AssertionError(f"Unexpected Jolpica request: {key}")

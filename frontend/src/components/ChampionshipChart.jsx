@@ -120,22 +120,25 @@ export default function ChampionshipChart({ data, kind, favourite }) {
     <section className="mb-6 rounded-lg border border-f1-line bg-f1-panel p-4 md:p-5">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="font-semibold">Points through the season</h2>
-        <div className="flex gap-1 text-sm">
-          {kind === 'drivers' && (
+        {/* Shortcuts only when there are more lines than are shown at first */}
+        {all.length > DEFAULT_DRIVERS && (
+          <div className="flex gap-1 text-sm">
+            {kind === 'drivers' && (
+              <button
+                onClick={() => setSelected(new Set(all.slice(0, DEFAULT_DRIVERS).map((s) => s.key)))}
+                className={`rounded px-2 py-0.5 transition-colors ${isTop5 ? 'bg-white/10 text-white' : 'text-gray-400 hover:text-white'}`}
+              >
+                Top 5
+              </button>
+            )}
             <button
-              onClick={() => setSelected(new Set(all.slice(0, DEFAULT_DRIVERS).map((s) => s.key)))}
-              className={`rounded px-2 py-0.5 transition-colors ${isTop5 ? 'bg-white/10 text-white' : 'text-gray-400 hover:text-white'}`}
+              onClick={() => setSelected(new Set(all.map((s) => s.key)))}
+              className={`rounded px-2 py-0.5 transition-colors ${shown.length === all.length ? 'bg-white/10 text-white' : 'text-gray-400 hover:text-white'}`}
             >
-              Top 5
+              All
             </button>
-          )}
-          <button
-            onClick={() => setSelected(new Set(all.map((s) => s.key)))}
-            className={`rounded px-2 py-0.5 transition-colors ${shown.length === all.length ? 'bg-white/10 text-white' : 'text-gray-400 hover:text-white'}`}
-          >
-            All
-          </button>
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Legend: also the toggles */}

@@ -53,7 +53,7 @@ export const login = (email, password) => request('/auth/login', { method: 'POST
 export const getMe = () => request('/auth/me')
 // { google_client_id } (null when Google sign-in is off)
 export const getAuthConfig = () => request('/auth/config')
-// credential: the ID token from Google's button; signs in or makes the account
+// accessToken: from Google's sign-in popup; signs in or makes the account
 export const googleSignIn = (accessToken) =>
   request('/auth/google', { method: 'POST', body: { access_token: accessToken } })
 // changes: any of { name, favourite_driver, favourite_team } (null clears a favourite)
@@ -82,6 +82,13 @@ export const getSeason = (year) => request(`/calendar/${year}`)
 export const getStandings = (year, kind) => request(`/standings/${year}/${kind}`)
 // Points after every round of a season, for the championship chart
 export const getStandingsProgress = (year) => request(`/standings/${year}/progress`)
+
+// Drivers and teams: a season's grid by team, a career, and one season race by race
+export const getGrid = (year) => request(`/drivers/${year}`)
+export const getDriver = (id) => request(`/drivers/${id}/profile`)
+export const getDriverSeason = (id, year) => request(`/drivers/${id}/season/${year}`)
+export const getTeam = (id) => request(`/teams/${id}/profile`)
+export const getTeamSeason = (id, year) => request(`/teams/${id}/season/${year}`)
 
 // round: a number, or "last" for the most recent race
 export const getResults = (year, round) => request(`/results/${year}/${round}`)

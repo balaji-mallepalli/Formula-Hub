@@ -6,6 +6,7 @@ import FavouritesCard from '../components/FavouritesCard'
 import NextRaceCard from '../components/NextRaceCard'
 import Status from '../components/Status'
 import { useAuth } from '../context/AuthContext'
+import { driverPath, teamPath } from '../utils/links'
 import { teamColor } from '../utils/teams'
 import { formatDay } from '../utils/time'
 
@@ -46,9 +47,15 @@ export default function Home() {
               title={season.complete ? `${season.year} final standings` : 'Drivers’ championship'}
               rows={season.drivers}
               kind="drivers"
+              year={season.year}
             />
           ) : (
-            <Championship title="Constructors’ championship" rows={season.constructors} kind="constructors" />
+            <Championship
+              title="Constructors’ championship"
+              rows={season.constructors}
+              kind="constructors"
+              year={season.year}
+            />
           )}
         </div>
       )}
@@ -71,7 +78,9 @@ function SeasonVerdict({ season, nextSeason }) {
         </p>
         <h1 className="mt-2 flex items-stretch gap-4 text-4xl leading-tight font-black uppercase italic md:text-6xl">
           <span className="w-2 shrink-0 rounded-sm" style={{ backgroundColor: teamColor(champion.team?.id) }} />
-          <span>{champion.driver.name}</span>
+          <Link to={driverPath(champion.driver.id, season.year)} className="hover:underline">
+            {champion.driver.name}
+          </Link>
         </h1>
         <p className="mt-4 max-w-xl text-lg leading-relaxed text-gray-300">
           {finished ? `is the ${season.year} world champion` : 'leads the championship'}, with{' '}
@@ -101,7 +110,7 @@ function SeasonVerdict({ season, nextSeason }) {
         )}
       </div>
       <div className="lg:col-span-2">
-        <Championship title="Drivers’ championship" rows={season.drivers} kind="drivers" />
+        <Championship title="Drivers’ championship" rows={season.drivers} kind="drivers" year={season.year} />
       </div>
     </section>
   )
@@ -129,8 +138,12 @@ function LastRace({ race, year, final }) {
             <span className="w-5 text-lg font-semibold tabular-nums text-gray-400">{r.position}</span>
             <span className="h-8 w-1 rounded-sm" style={{ backgroundColor: teamColor(r.team.id) }} />
             <div className="min-w-0 flex-1">
-              <p className="truncate font-semibold">{r.driver.name}</p>
-              <p className="text-sm text-gray-400">{r.team.name}</p>
+              <Link to={driverPath(r.driver.id, year)} className="block truncate font-semibold hover:underline">
+                {r.driver.name}
+              </Link>
+              <Link to={teamPath(r.team.id, year)} className="text-sm text-gray-400 hover:text-white">
+                {r.team.name}
+              </Link>
             </div>
             <span className="tabular-nums text-gray-300">{r.time ?? r.status}</span>
           </li>
@@ -159,7 +172,7 @@ function LastRace({ race, year, final }) {
   )
 }
 
-function Championship({ title, rows, kind }) {
+function Championship({ title, rows, kind, year }) {
   const leader = rows[0]?.points || 1
   return (
     <section className="h-full rounded-xl border border-f1-line bg-f1-panel p-5 md:p-6">
@@ -171,9 +184,12 @@ function Championship({ title, rows, kind }) {
             <li key={r.driver?.id ?? r.team.id}>
               <div className="flex items-baseline gap-3">
                 <span className="w-4 text-sm tabular-nums text-gray-400">{r.position}</span>
-                <span className="min-w-0 flex-1 truncate font-medium">
+                <Link
+                  to={kind === 'drivers' ? driverPath(r.driver.id, year) : teamPath(r.team.id, year)}
+                  className="min-w-0 flex-1 truncate font-medium hover:underline"
+                >
                   {kind === 'drivers' ? r.driver.name : r.team.name}
-                </span>
+                </Link>
                 <span className="tabular-nums font-semibold">{r.points}</span>
               </div>
               {/* Points relative to the leader */}
