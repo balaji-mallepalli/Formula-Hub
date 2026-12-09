@@ -103,8 +103,42 @@ cd frontend
 npm test                          # colour pairs, lap times, dates, tyres, picks
 ```
 
+## Deploying (Render + Neon, both free)
+
+The `Dockerfile` builds one image: FastAPI serves the API and the built React site.
+Render builds it from GitHub on every push to `main` (`render.yaml`), and the
+database is [Neon](https://neon.tech) (Postgres with pgvector).
+
+1. **Neon**: create a free project (a region near Render's, e.g. Singapore) and copy
+   its connection string.
+2. **Copy the rulebook** from your local database (no re-ingest needed):
+
+   ```powershell
+   cd backend
+   $env:TARGET_DATABASE_URL = "<Neon connection string>"
+   .venv\Scripts\python.exe -m scripts.copy_rulebook
+   ```
+
+3. **Render**: New → Blueprint → this repository. Fill in `GEMINI_API_KEY`,
+   `DATABASE_URL` (Neon's string) and `SECRET_KEY` (32+ random characters:
+   `python -c "import secrets; print(secrets.token_urlsafe(32))"`).
+
+On the free plan the service sleeps after 15 minutes without visitors, so the first
+visit after that takes 30–60 s. Ask AI allows each visitor 8 questions per 10 minutes
+and the whole site `CHAT_DAILY_LIMIT` a day, so a public demo can't use up the
+Gemini quota.
+
+To try the image locally (against the Docker database):
+
+```powershell
+docker build -t f1hub .
+docker run --rm -p 8000:8000 --env-file backend/.env -e SECRET_KEY=<32+ characters> `
+  -e DATABASE_URL=postgresql://f1hub:f1hub@host.docker.internal:5433/f1hub f1hub
+```
+
 ## Notes
 
 - On the Gemini free tier, a question needs 2–3 model calls, so answers can take
-  30–60 s when asked in quick succession.
+  30–60 s when asked in quick succession. After 75 s Ask AI gives up with a message
+  instead of waiting longer.
 - Answers can still be wrong; every rule is cited so you can check the official PDF.

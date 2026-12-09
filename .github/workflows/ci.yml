@@ -63,3 +63,11 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+
+  # The image Render deploys: catch a broken build here first
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build -t f1hub .

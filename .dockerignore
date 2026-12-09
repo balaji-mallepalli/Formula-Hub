@@ -1,0 +1,14 @@
+# Only what the image needs: frontend sources and backend/app
+.git
+.github
+.claude
+**/node_modules
+**/__pycache__
+frontend/dist
+backend/.venv
+backend/.env
+backend/cache
+backend/data
+backend/tests
+backend/scripts
+**/*.pdf

@@ -1,4 +1,4 @@
-import { ArrowLeft, CircleAlert, History, Search, Table2, Trash2, X } from 'lucide-react'
+import { ArrowLeft, CircleAlert, History, Search, Square, Table2, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { createChat, deleteChat, getChat, listChats, streamChat, updateChat } from '../api'
 import { useAuth } from '../context/AuthContext'
@@ -42,6 +42,21 @@ export default function ChatPanel({ open, onClose }) {
   const inputRef = useRef(null)
   const lastSaved = useRef(null) // the messages as last saved, to skip saves that change nothing
   const saving = useRef(Promise.resolve()) // saves run one after another
+  const answering = useRef(null) // the AbortController of the answer streaming in, if any
+
+  // Stop: end the answer early, keeping what has arrived
+  const stop = () => answering.current?.abort()
+  // Drop the answer streaming in, when the conversation it belongs to is replaced
+  const discard = () => {
+    const controller = answering.current
+    answering.current = null
+    controller?.abort()
+  }
+
+  useEffect(() => {
+    const current = answering
+    return () => current.current?.abort()
+  }, [])
 
   // Keep the newest message in view (scrolling the panel only, never the page)
   useEffect(() => {
@@ -88,6 +103,7 @@ export default function ChatPanel({ open, onClose }) {
   useEffect(() => {
     if (authLoading) return
     if (signedInAs.current && !user) {
+      discard()
       setMessages([])
       setChatId(null)
       setShowHistory(false)
@@ -97,6 +113,7 @@ export default function ChatPanel({ open, onClose }) {
   }, [user, authLoading])
 
   function newChat() {
+    discard()
     setMessages([])
     setChatId(null)
     setShowHistory(false)
@@ -106,6 +123,7 @@ export default function ChatPanel({ open, onClose }) {
 
   async function openChat(id) {
     const chat = await getChat(id)
+    discard()
     lastSaved.current = JSON.stringify(chat.messages)
     setMessages(chat.messages)
     setChatId(chat.id)
@@ -133,16 +151,27 @@ export default function ChatPanel({ open, onClose }) {
       { role: 'assistant', content: '', steps: [], sources: [], streaming: true },
     ])
 
+    const controller = new AbortController()
+    answering.current = controller
+    let error = null
     try {
-      await streamChat(question, history, {
-        onTool: (step) => updateLast((m) => ({ steps: [...m.steps, step] })),
-        onSources: (sources) => updateLast(() => ({ sources })),
-        onToken: (text) => updateLast((m) => ({ content: m.content + text })),
-      })
-      updateLast(() => ({ streaming: false }))
+      await streamChat(
+        question,
+        history,
+        {
+          onTool: (step) => updateLast((m) => ({ steps: [...m.steps, step] })),
+          onSources: (sources) => updateLast(() => ({ sources })),
+          onToken: (text) => updateLast((m) => ({ content: m.content + text })),
+        },
+        { signal: controller.signal },
+      )
     } catch (e) {
-      updateLast(() => ({ streaming: false, error: e.message }))
+      error = e.name === 'AbortError' ? 'Stopped.' : e.message
     }
+    // Discarded: the conversation was replaced, so this answer has nowhere to go
+    if (answering.current !== controller) return
+    answering.current = null
+    updateLast(() => (error ? { streaming: false, error } : { streaming: false }))
     inputRef.current?.focus()
   }
 
@@ -167,7 +196,6 @@ export default function ChatPanel({ open, onClose }) {
           {(messages.length > 0 || showHistory) && (
             <button
               onClick={newChat}
-              disabled={busy}
               className="rounded px-2 py-1 text-sm text-gray-400 transition-colors hover:text-white disabled:opacity-40"
             >
               New chat
@@ -176,7 +204,6 @@ export default function ChatPanel({ open, onClose }) {
           {user && !showHistory && (
             <button
               onClick={() => setShowHistory(true)}
-              disabled={busy}
               aria-label="Your chats"
               title="Your chats"
               className="rounded p-1 text-gray-400 transition-colors hover:text-white disabled:opacity-40"
@@ -201,6 +228,7 @@ export default function ChatPanel({ open, onClose }) {
           onDeleted={(id) => {
             // Deleting the open chat empties it, but the list stays open
             if (id === chatId) {
+              discard()
               setMessages([])
               setChatId(null)
             }
@@ -241,13 +269,27 @@ export default function ChatPanel({ open, onClose }) {
             placeholder="Ask about F1 rules, results or standings…"
             className="field-sizing-content max-h-32 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm outline-none placeholder:text-gray-500"
           />
-          <button
-            type="submit"
-            disabled={busy || !input.trim()}
-            className="rounded-lg bg-f1-red px-3 py-1.5 text-sm font-semibold transition-colors hover:bg-red-700 disabled:opacity-40"
-          >
-            Ask
-          </button>
+          {busy ? (
+            // Separate keys, so Ask's red doesn't fade into Stop
+            <button
+              key="stop"
+              type="button"
+              onClick={stop}
+              className="flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-sm font-semibold transition-colors hover:bg-white/20"
+            >
+              <Square size={12} strokeWidth={2} fill="currentColor" aria-hidden="true" />
+              Stop
+            </button>
+          ) : (
+            <button
+              key="ask"
+              type="submit"
+              disabled={!input.trim()}
+              className="rounded-lg bg-f1-red px-3 py-1.5 text-sm font-semibold transition-colors hover:bg-red-700 disabled:opacity-40"
+            >
+              Ask
+            </button>
+          )}
         </form>
         <p className="mt-2 text-center text-[11px] text-gray-500">
           Uses the FIA 2026 regulations and live results data, and can still be wrong.

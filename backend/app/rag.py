@@ -59,7 +59,7 @@ def _keyword_query(text: str) -> str:
 
 
 def retrieve(question: str, k: int = TOP_K) -> list[dict]:
-    [emb] = llm.embed([question], "RETRIEVAL_QUERY")
+    [emb] = llm.embed([question], "RETRIEVAL_QUERY", quick=True)
     with pool().connection() as conn:
         cur = conn.execute(
             HYBRID_SQL,

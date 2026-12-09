@@ -90,35 +90,86 @@ export const getTelemetry = (year, round, session, a, b) =>
   request(`/telemetry/${year}/${round}/compare?session=${session}&a=${a}&b=${b}`)
 
 /**
+ * Split streamed Server-Sent Events text into whole events.
+ * Events are separated by a blank line; an incomplete event at the end comes back
+ * as `rest`, to be put in front of the next chunk.
+ * Returns { events: [{ event, data }], rest }, with data parsed from JSON.
+ */
+export function parseEvents(buffer) {
+  const parts = buffer.split('\n\n')
+  const rest = parts.pop()
+  const events = []
+  for (const raw of parts) {
+    const event = raw.match(/^event: (.+)$/m)?.[1]
+    const data = raw.match(/^data: (.*)$/m)?.[1]
+    if (event === undefined && data === undefined) continue // blank or a comment
+    events.push({ event, data: JSON.parse(data ?? 'null') })
+  }
+  return { events, rest }
+}
+
+// Give up on an answer when nothing arrives for this long
+const STALL_MS = 90_000
+
+/**
  * Ask the rules chatbot. The backend streams Server-Sent Events:
  * "tool" (each lookup the assistant makes), "sources" (rulebook articles found),
  * "token" (many), then "done" or "error".
  * handlers: { onTool(step), onSources(list), onToken(text) }. Resolves when complete.
+ * options.signal stops the answer early: it then rejects with an error named "AbortError".
  */
-export async function streamChat(message, history, { onTool, onSources, onToken }) {
-  const res = await fetch('/api/chat', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message, history }),
-  })
-  if (!res.ok) throw await toError(res)
+export async function streamChat(message, history, { onTool, onSources, onToken }, { signal } = {}) {
+  // Our own controller follows the caller's signal, and also fires when the answer stalls
+  const controller = new AbortController()
+  const abort = () => controller.abort()
+  if (signal?.aborted) abort()
+  signal?.addEventListener('abort', abort)
+  let stalled = false
+  let timer
+  const resetTimer = () => {
+    clearTimeout(timer)
+    timer = setTimeout(() => {
+      stalled = true
+      controller.abort()
+    }, STALL_MS)
+  }
 
-  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
-  let buffer = ''
-  for (;;) {
-    const { value, done } = await reader.read()
-    if (done) break
-    buffer += value
-    // Events are separated by a blank line; keep any incomplete event in the buffer
-    const events = buffer.split('\n\n')
-    buffer = events.pop()
-    for (const raw of events) {
-      const event = raw.match(/^event: (.+)$/m)?.[1]
-      const data = JSON.parse(raw.match(/^data: (.*)$/m)?.[1] ?? 'null')
-      if (event === 'tool') onTool(data)
-      else if (event === 'sources') onSources(data)
-      else if (event === 'token') onToken(data)
-      else if (event === 'error') throw new Error(data.detail)
+  try {
+    resetTimer()
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, history }),
+      signal: controller.signal,
+    })
+    if (!res.ok) throw await toError(res)
+
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
+    let buffer = ''
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      resetTimer()
+      const { events, rest } = parseEvents(buffer + value)
+      buffer = rest
+      for (const { event, data } of events) {
+        if (event === 'tool') onTool(data)
+        else if (event === 'sources') onSources(data)
+        else if (event === 'token') onToken(data)
+        else if (event === 'error') throw new Error(data.detail)
+      }
     }
+  } catch (e) {
+    if (signal?.aborted) {
+      const stopped = new Error('Stopped.')
+      stopped.name = 'AbortError'
+      throw stopped
+    }
+    if (stalled) throw new Error('No answer from the server. Try again.')
+    throw e
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', abort)
+    controller.abort() // close the connection if an error event ended the answer early
   }
 }

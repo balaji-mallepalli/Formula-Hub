@@ -1,0 +1,22 @@
+# Render Blueprint: one free web service built from the Dockerfile.
+# Secrets (sync: false) are typed into Render's dashboard, never stored here.
+services:
+  - type: web
+    name: f1-hub
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /api/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: CHAT_DAILY_LIMIT
+        value: "300"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DATABASE_URL  # Neon's connection string
+        sync: false
+      - key: SECRET_KEY  # 32+ random characters; signs sign-in tokens
+        sync: false

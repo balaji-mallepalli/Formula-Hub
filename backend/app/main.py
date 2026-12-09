@@ -8,11 +8,13 @@ import logging  # noqa: E402
 from contextlib import asynccontextmanager  # noqa: E402
 
 import psycopg  # noqa: E402
-from fastapi import FastAPI, Request  # noqa: E402
-from fastapi.responses import JSONResponse  # noqa: E402
+from fastapi import FastAPI, HTTPException, Request  # noqa: E402
+from fastapi.responses import FileResponse, JSONResponse  # noqa: E402
+from fastapi.staticfiles import StaticFiles  # noqa: E402
 from psycopg_pool import PoolTimeout  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
+from app.config import STATIC_DIR  # noqa: E402
 from app.db import init_db  # noqa: E402
 from app.routers import (  # noqa: E402
     auth, calendar, chat, chats, home, predictions, replay, results, standings, strategy, telemetry,
@@ -68,3 +70,26 @@ async def database_down(request: Request, exc: Exception):
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
+
+
+# --- the built site (production) ----------------------------------------------------------
+# Registered last, so every /api route above wins. Any other path gets its file from
+# dist/ if there is one, otherwise index.html, and React Router shows the page
+# (so a link or refresh on e.g. /predict/2026/23 works).
+def serve_site(app: FastAPI, site) -> None:
+    index = site / "index.html"
+    if not index.is_file():
+        return
+    app.mount("/assets", StaticFiles(directory=site / "assets"), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def site_page(path: str):
+        if path == "api" or path.startswith("api/"):
+            raise HTTPException(404, "Not Found")
+        file = (site / path).resolve()
+        if path and file.is_file() and file.is_relative_to(site.resolve()):
+            return FileResponse(file)
+        return FileResponse(index)
+
+
+serve_site(app, STATIC_DIR)

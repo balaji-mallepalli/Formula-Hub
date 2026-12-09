@@ -8,6 +8,7 @@ How one question is answered (the "tool-calling loop"):
 Gemini decides which tools it needs, so one question can mix data and rules.
 """
 
+import time
 from collections.abc import Iterator
 from datetime import date
 from typing import Any
@@ -18,6 +19,11 @@ from app import llm, tools
 from app.config import CHAT_MODEL
 
 MAX_ROUNDS = 5  # tool-call rounds per question, so a confused model can't loop forever
+DEADLINE = 75  # seconds per question: past this, give up with a clear message
+
+
+class TooSlow(TimeoutError):
+    """The question took longer than DEADLINE."""
 
 SYSTEM_PROMPT = """You are the F1 Hub assistant. You help fans with Formula 1 rules and data.
 Today is {today}; the current season is {year}.
@@ -59,9 +65,16 @@ def _history_contents(history: list[dict]) -> list[types.Content]:
     ]
 
 
-def run(message: str, history: list[dict]) -> Iterator[tuple[str, Any]]:
+def run(message: str, history: list[dict], deadline: float = DEADLINE) -> Iterator[tuple[str, Any]]:
     """Answer one question. Yields (event, data) pairs for the chat stream:
-    ("tool", {name, label}), ("sources", [...]), ("token", "text")."""
+    ("tool", {name, label}), ("sources", [...]), ("token", "text").
+    Raises TooSlow once `deadline` seconds have passed."""
+    give_up_at = time.monotonic() + deadline
+
+    def check_time():
+        if time.monotonic() > give_up_at:
+            raise TooSlow
+
     contents = _history_contents(history)
     contents.append(types.Content(role="user", parts=[types.Part(text=message)]))
     config = types.GenerateContentConfig(
@@ -74,13 +87,15 @@ def run(message: str, history: list[dict]) -> Iterator[tuple[str, Any]]:
     sources: dict[tuple, dict] = {}  # regulation articles found so far, for citation chips
 
     for _ in range(MAX_ROUNDS):
+        check_time()
         calls: list[types.FunctionCall] = []
         model_parts: list[types.Part] = []
 
-        stream = llm.client().models.generate_content_stream(
+        stream = llm.chat_client().models.generate_content_stream(
             model=CHAT_MODEL, contents=contents, config=config
         )
         for chunk in stream:
+            check_time()
             if not chunk.candidates or not chunk.candidates[0].content:
                 continue
             for part in chunk.candidates[0].content.parts or []:
@@ -99,6 +114,7 @@ def run(message: str, history: list[dict]) -> Iterator[tuple[str, Any]]:
         contents.append(types.Content(role="model", parts=model_parts))
         responses = []
         for call in calls:
+            check_time()
             args = dict(call.args or {})
             yield "tool", {"name": call.name, "label": tools.describe(call.name, args)}
             result, found = tools.execute(call.name, args)
