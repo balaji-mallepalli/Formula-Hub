@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, EmailStr, Field
 
-from app import auth, db
+from app import auth, config, db
 from app.entrants import season_drivers, season_teams
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -22,6 +22,10 @@ class Register(BaseModel):
 class Login(BaseModel):
     email: str
     password: str
+
+
+class GoogleSignIn(BaseModel):
+    credential: str = Field(min_length=1, max_length=5000)  # the ID token from Google's button
 
 
 class Profile(BaseModel):
@@ -63,6 +67,46 @@ def login(body: Login):
         raise HTTPException(401, "Wrong email or password.")
     auth.clear_failures(email)
     return _signed_in(row)
+
+
+@router.get("/config")
+def auth_config():
+    """What the sign-in page needs: the Google client ID, or null when Google sign-in is off."""
+    return {"google_client_id": config.GOOGLE_CLIENT_ID or None}
+
+
+@router.post("/google")
+def google(body: GoogleSignIn):
+    """Sign in (or sign up) with Google. The first time, the Google account is linked to
+    the F1 Hub account with the same email, or a new account is made for it."""
+    if not config.GOOGLE_CLIENT_ID:
+        raise HTTPException(503, "Google sign-in isn't set up on this server.")
+    try:
+        claims = auth.verify_google_token(body.credential)
+    except ValueError as e:
+        raise HTTPException(401, "Google sign-in didn't work. Try again.") from e
+    # Google has checked the person owns this email, which is what makes linking safe
+    if not claims.get("email") or not claims.get("email_verified"):
+        raise HTTPException(401, "Your Google account's email isn't verified.")
+    email, sub = claims["email"].lower(), claims["sub"]
+
+    user = db.fetch_one(f"SELECT {auth.USER_COLUMNS} FROM users WHERE google_sub = %s", (sub,))
+    if not user:
+        user = db.fetch_one(
+            f"UPDATE users SET google_sub = %s WHERE email = %s AND google_sub IS NULL RETURNING {auth.USER_COLUMNS}",
+            (sub, email),
+        )
+    if not user:
+        name = (claims.get("name") or email.split("@")[0]).strip()[:50] or "F1 fan"
+        try:
+            user = db.fetch_one(
+                f"INSERT INTO users (email, name, google_sub) VALUES (%s, %s, %s) RETURNING {auth.USER_COLUMNS}",
+                (email, name, sub),
+            )
+        except psycopg.errors.UniqueViolation as e:
+            # The email's account is already linked to a different Google account
+            raise HTTPException(409, "This email's account is linked to another Google account.") from e
+    return _signed_in(user)
 
 
 @router.get("/me")

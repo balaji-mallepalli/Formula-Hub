@@ -9,5 +9,6 @@ pgvector
 pymupdf
 numpy
 bcrypt
+google-auth  # checks "Sign in with Google" ID tokens
 PyJWT
 email-validator

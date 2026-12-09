@@ -20,6 +20,8 @@ import bcrypt
 import jwt
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from google.auth.transport import requests as google_requests
+from google.oauth2 import id_token
 
 from app import config, db
 
@@ -60,7 +62,9 @@ def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode()[:72], bcrypt.gensalt(BCRYPT_ROUNDS)).decode()
 
 
-def check_password(password: str, password_hash: str) -> bool:
+def check_password(password: str, password_hash: str | None) -> bool:
+    if not password_hash:  # an account that only signs in with Google
+        return False
     return bcrypt.checkpw(password.encode()[:72], password_hash.encode())
 
 
@@ -119,3 +123,10 @@ def record_failure(email: str) -> None:
 
 def clear_failures(email: str) -> None:
     _failures.pop(email, None)
+
+
+def verify_google_token(credential: str) -> dict:
+    """Check a "Sign in with Google" ID token: signed by Google, for our client ID,
+    not expired. Returns its claims (sub, email, email_verified, name ...).
+    Raises ValueError if it isn't valid."""
+    return id_token.verify_oauth2_token(credential, google_requests.Request(), config.GOOGLE_CLIENT_ID)

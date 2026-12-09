@@ -51,6 +51,10 @@ export const register = (name, email, password) =>
   request('/auth/register', { method: 'POST', body: { name, email, password } })
 export const login = (email, password) => request('/auth/login', { method: 'POST', body: { email, password } })
 export const getMe = () => request('/auth/me')
+// { google_client_id } (null when Google sign-in is off)
+export const getAuthConfig = () => request('/auth/config')
+// credential: the ID token from Google's button; signs in or makes the account
+export const googleSignIn = (credential) => request('/auth/google', { method: 'POST', body: { credential } })
 // changes: any of { name, favourite_driver, favourite_team } (null clears a favourite)
 export const updateMe = (changes) => request('/auth/me', { method: 'PATCH', body: changes })
 

@@ -43,11 +43,15 @@ CREATE TABLE IF NOT EXISTS users (
     id               SERIAL PRIMARY KEY,
     email            TEXT NOT NULL UNIQUE,   -- always lower-case
     name             TEXT NOT NULL,
-    password_hash    TEXT NOT NULL,
+    password_hash    TEXT,                   -- NULL: signs in with Google only
     favourite_driver TEXT,
     favourite_team   TEXT,
     created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+-- Added with "Sign in with Google" (databases made before it get them here):
+-- google_sub is Google's id for the person, linked on their first Google sign-in
+ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub TEXT UNIQUE;
+ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
 
 -- One row per player per race: driver ids picked for the podium, pole and fastest lap.
 -- Scores aren't stored: they're worked out from the results, so penalties re-score.

@@ -21,8 +21,8 @@ A Formula 1 fan hub: race countdown, season calendar, standings, race results, a
     with a track map of who was faster where
 - **Predictions**: pick each race's podium, pole and fastest lap before qualifying starts
   (up to 45 points a race), see everyone's picks once they lock, and a season leaderboard
-- **Accounts**: sign up with email and password (bcrypt, 24 h JWT); pick a favourite driver
-  and team to follow on the home page and highlight in the standings
+- **Accounts**: sign up with email and password (bcrypt, 24 h JWT) or with Google; pick a
+  favourite driver and team to follow on the home page and highlight in the standings
 - **Ask AI**: a floating chat button on every page; Gemini with tools
   - `search_regulations`: RAG over the FIA 2026 F1 Regulations (Sections A–C)
   - `get_driver_standings`, `get_constructor_standings`, `get_race_results`, `get_season_calendar`
@@ -122,6 +122,20 @@ database is [Neon](https://neon.tech) (Postgres with pgvector).
 3. **Render**: New → Blueprint → this repository. Fill in `GEMINI_API_KEY`,
    `DATABASE_URL` (Neon's string) and `SECRET_KEY` (32+ random characters:
    `python -c "import secrets; print(secrets.token_urlsafe(32))"`).
+
+### Sign in with Google (optional)
+
+1. In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), set up the
+   OAuth consent screen (External; app name F1 Hub), then Create credentials → OAuth client
+   ID → Web application.
+2. Under **Authorised JavaScript origins** add `http://localhost:5173` (dev),
+   `http://localhost:8000` and your Render URL. No redirect URIs are needed: the button
+   hands the browser an ID token, which the backend checks with Google.
+3. Put the client ID in `GOOGLE_CLIENT_ID`, in `backend/.env` and on Render. Without it
+   the Google button is hidden.
+
+A Google sign-in with the email of an existing account signs in to that account (Google
+has verified the email); otherwise it makes a new one.
 
 On the free plan the service sleeps after 15 minutes without visitors, so the first
 visit after that takes 30–60 s. Ask AI allows each visitor 8 questions per 10 minutes

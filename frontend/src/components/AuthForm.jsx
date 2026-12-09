@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
+import GoogleButton from './GoogleButton'
 
 const input =
   'w-full rounded-lg border border-f1-line bg-f1-dark px-3 py-2 outline-none transition-colors focus:border-gray-400'
@@ -8,6 +10,7 @@ const input =
  *  gets their values and throws on failure (its message is shown). */
 export default function AuthForm({ title, intro, fields, submitLabel, onSubmit, footer }) {
   const navigate = useNavigate()
+  const { loginWithGoogle } = useAuth()
   const [params] = useSearchParams()
   const [values, setValues] = useState({})
   const [error, setError] = useState(null)
@@ -15,12 +18,12 @@ export default function AuthForm({ title, intro, fields, submitLabel, onSubmit, 
   // Only go back to pages on this site
   const next = params.get('next')?.startsWith('/') ? params.get('next') : '/'
 
-  async function submit(e) {
-    e.preventDefault()
+  // Signs in, then goes back to the page that asked for it
+  async function attempt(signIn) {
     setBusy(true)
     setError(null)
     try {
-      await onSubmit(values)
+      await signIn()
       navigate(next, { replace: true })
     } catch (err) {
       setError(err.message)
@@ -28,11 +31,17 @@ export default function AuthForm({ title, intro, fields, submitLabel, onSubmit, 
     }
   }
 
+  function submit(e) {
+    e.preventDefault()
+    attempt(() => onSubmit(values))
+  }
+
   return (
     <div className="mx-auto max-w-sm pt-4 sm:pt-10">
       <h1 className="text-3xl font-black uppercase italic">{title}</h1>
       <p className="mt-1 text-sm text-gray-400">{intro}</p>
       <form onSubmit={submit} className="mt-6 space-y-4 rounded-xl border border-f1-line bg-f1-panel p-5">
+        <GoogleButton onCredential={(credential) => attempt(() => loginWithGoogle(credential))} />
         {fields.map((f) => (
           <label key={f.name} className="block text-sm">
             <span className="mb-1 block font-medium text-gray-300">{f.label}</span>

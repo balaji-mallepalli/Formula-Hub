@@ -20,6 +20,9 @@ CHAT_DAILY_LIMIT = int(os.getenv("CHAT_DAILY_LIMIT", "300"))
 # Signs sign-in tokens. Optional: without it, app/auth.py makes one and keeps it in cache/
 SECRET_KEY = os.getenv("SECRET_KEY", "").strip()
 
+# The OAuth client ID from Google Cloud ("Sign in with Google"). Empty: the button is hidden.
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+
 # "production" on the server (see render.yaml). There a made-up key would live on a
 # temporary disk and sign everyone out at each deploy, so a real one is required.
 APP_ENV = os.getenv("APP_ENV", "development").strip().lower()
