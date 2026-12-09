@@ -25,7 +25,7 @@ class Login(BaseModel):
 
 
 class GoogleSignIn(BaseModel):
-    credential: str = Field(min_length=1, max_length=5000)  # the ID token from Google's button
+    access_token: str = Field(min_length=1, max_length=5000)  # from Google's sign-in popup
 
 
 class Profile(BaseModel):
@@ -82,9 +82,11 @@ def google(body: GoogleSignIn):
     if not config.GOOGLE_CLIENT_ID:
         raise HTTPException(503, "Google sign-in isn't set up on this server.")
     try:
-        claims = auth.verify_google_token(body.credential)
+        claims = auth.verify_google_token(body.access_token)
     except ValueError as e:
         raise HTTPException(401, "Google sign-in didn't work. Try again.") from e
+    except auth.GoogleUnavailable as e:
+        raise HTTPException(502, "Couldn't reach Google. Try again in a minute.") from e
     # Google has checked the person owns this email, which is what makes linking safe
     if not claims.get("email") or not claims.get("email_verified"):
         raise HTTPException(401, "Your Google account's email isn't verified.")

@@ -129,8 +129,9 @@ database is [Neon](https://neon.tech) (Postgres with pgvector).
    OAuth consent screen (External; app name F1 Hub), then Create credentials → OAuth client
    ID → Web application.
 2. Under **Authorised JavaScript origins** add `http://localhost:5173` (dev),
-   `http://localhost:8000` and your Render URL. No redirect URIs are needed: the button
-   hands the browser an ID token, which the backend checks with Google.
+   `http://localhost:8000` and your Render URL. No redirect URIs are needed: Google's
+   sign-in popup hands the browser an access token, and the backend asks Google whether
+   it was issued to this client ID before signing anyone in.
 3. Put the client ID in `GOOGLE_CLIENT_ID`, in `backend/.env` and on Render. Without it
    the Google button is hidden.
 

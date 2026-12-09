@@ -37,7 +37,7 @@ export function AuthProvider({ children }) {
     loading,
     login: async (email, password) => signedIn(await api.login(email, password)),
     register: async (name, email, password) => signedIn(await api.register(name, email, password)),
-    loginWithGoogle: async (credential) => signedIn(await api.googleSignIn(credential)),
+    loginWithGoogle: async (accessToken) => signedIn(await api.googleSignIn(accessToken)),
     logout: () => {
       api.setToken(null)
       setUser(null)

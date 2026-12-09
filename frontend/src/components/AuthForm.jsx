@@ -41,7 +41,11 @@ export default function AuthForm({ title, intro, fields, submitLabel, onSubmit, 
       <h1 className="text-3xl font-black uppercase italic">{title}</h1>
       <p className="mt-1 text-sm text-gray-400">{intro}</p>
       <form onSubmit={submit} className="mt-6 space-y-4 rounded-xl border border-f1-line bg-f1-panel p-5">
-        <GoogleButton onCredential={(credential) => attempt(() => loginWithGoogle(credential))} />
+        <GoogleButton
+          onToken={(token) => attempt(() => loginWithGoogle(token))}
+          onError={setError}
+          disabled={busy}
+        />
         {fields.map((f) => (
           <label key={f.name} className="block text-sm">
             <span className="mb-1 block font-medium text-gray-300">{f.label}</span>

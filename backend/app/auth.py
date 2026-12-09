@@ -17,11 +17,10 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 import bcrypt
+import httpx
 import jwt
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from google.auth.transport import requests as google_requests
-from google.oauth2 import id_token
 
 from app import config, db
 
@@ -33,6 +32,9 @@ SECRET_FILE = config.BACKEND_DIR / "cache" / "secret_key"
 # Failed sign-ins: at most MAX_FAILURES per email in FAILURE_WINDOW seconds
 MAX_FAILURES = 10
 FAILURE_WINDOW = 15 * 60
+# Checking the token from Google's sign-in popup
+GOOGLE_TOKENINFO_URL = "https://oauth2.googleapis.com/tokeninfo"
+GOOGLE_USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo"
 
 _bearer = HTTPBearer(auto_error=False)
 Bearer = Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)]
@@ -125,8 +127,40 @@ def clear_failures(email: str) -> None:
     _failures.pop(email, None)
 
 
-def verify_google_token(credential: str) -> dict:
-    """Check a "Sign in with Google" ID token: signed by Google, for our client ID,
-    not expired. Returns its claims (sub, email, email_verified, name ...).
-    Raises ValueError if it isn't valid."""
-    return id_token.verify_oauth2_token(credential, google_requests.Request(), config.GOOGLE_CLIENT_ID)
+class GoogleUnavailable(Exception):
+    """Google's servers couldn't be reached, so a token couldn't be checked."""
+
+
+def _google_client() -> httpx.Client:
+    return httpx.Client(timeout=10)
+
+
+def verify_google_token(access_token: str) -> dict:
+    """Check an access token from Google's sign-in popup and return who it belongs to:
+    sub, email, email_verified and name.
+
+    Google's tokeninfo says which app the token was issued to. It must be ours: a token
+    issued to another site would otherwise let that site sign in here as its users.
+    Raises ValueError for a token that isn't valid or isn't ours."""
+    try:
+        with _google_client() as client:
+            info = client.post(GOOGLE_TOKENINFO_URL, data={"access_token": access_token})
+            if info.status_code != 200:
+                raise ValueError("Google doesn't recognise this token")
+            info = info.json()
+            if info.get("aud") != config.GOOGLE_CLIENT_ID:
+                raise ValueError("The token was issued to another app")
+            profile = client.get(GOOGLE_USERINFO_URL, headers={"Authorization": f"Bearer {access_token}"})
+            if profile.status_code != 200:
+                raise ValueError("Google wouldn't give this token's profile")
+            profile = profile.json()
+    except httpx.HTTPError as e:
+        raise GoogleUnavailable from e
+    if profile.get("sub") != info.get("sub"):
+        raise ValueError("The token and the profile are for different accounts")
+    return {
+        "sub": profile["sub"],
+        "email": profile.get("email"),
+        "email_verified": profile.get("email_verified") is True,
+        "name": profile.get("name"),
+    }
