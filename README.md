@@ -1,6 +1,6 @@
 # Formula Hub
 
-[![CI](https://github.com/balaji-mallepalli/f1-hub/actions/workflows/ci.yml/badge.svg)](https://github.com/balaji-mallepalli/f1-hub/actions/workflows/ci.yml)
+[![CI](https://github.com/balaji-mallepalli/Formula-Hub/actions/workflows/ci.yml/badge.svg)](https://github.com/balaji-mallepalli/Formula-Hub/actions/workflows/ci.yml)
 
 An unofficial Formula 1 fan site: race countdown, season calendar, standings, race results, and an
 **AI assistant** that answers rules questions from the official FIA 2026 regulations
