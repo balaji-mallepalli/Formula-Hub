@@ -5,20 +5,26 @@ import json
 import httpx
 import pytest
 
-from app import config, writer
+from app import config, llm, writer
 
 
 def failing(*args):
     raise RuntimeError("429 RESOURCE_EXHAUSTED")
 
 
+@pytest.fixture(autouse=True)
+def gemini_models(monkeypatch):
+    """The two Gemini models, without needing an API key."""
+    monkeypatch.setattr(llm, "chat_models", lambda: [(config.CHAT_MODEL, None), (config.GEMINI_BACKUP_MODEL, None)])
+
+
 def test_gemini_writes_when_it_can(monkeypatch):
-    monkeypatch.setattr(writer, "_gemini", lambda model, system, prompt: "A recap.")
+    monkeypatch.setattr(writer, "_gemini", lambda model, client, system, prompt: "A recap.")
     assert writer.generate("system", "facts") == ("A recap.", config.CHAT_MODEL)
 
 
 def test_busy_gemini_tries_its_lighter_model_first(monkeypatch):
-    def gemini(model, system, prompt):
+    def gemini(model, client, system, prompt):
         if model == config.CHAT_MODEL:
             raise RuntimeError("503 UNAVAILABLE: high demand")
         return "Lite recap."
@@ -30,6 +36,16 @@ def test_busy_gemini_tries_its_lighter_model_first(monkeypatch):
 
 def test_busy_gemini_falls_back_to_openrouter(monkeypatch):
     monkeypatch.setattr(writer, "_gemini", failing)
+    monkeypatch.setattr(config, "OPENROUTER_API_KEY", "test-key")
+    monkeypatch.setattr(writer, "_openrouter", lambda system, prompt: "Backup recap.")
+    assert writer.generate("system", "facts") == ("Backup recap.", config.OPENROUTER_MODEL)
+
+
+def test_without_a_gemini_key_openrouter_still_writes(monkeypatch):
+    def no_key():
+        raise llm.NotConfigured("GEMINI_API_KEY is missing")
+
+    monkeypatch.setattr(llm, "chat_models", no_key)
     monkeypatch.setattr(config, "OPENROUTER_API_KEY", "test-key")
     monkeypatch.setattr(writer, "_openrouter", lambda system, prompt: "Backup recap.")
     assert writer.generate("system", "facts") == ("Backup recap.", config.OPENROUTER_MODEL)

@@ -20,8 +20,8 @@ CHAT_DAILY_LIMIT = int(os.getenv("CHAT_DAILY_LIMIT", "300"))
 # New race recaps the site may write per day (UTC); each is written once and saved
 RECAP_DAILY_LIMIT = int(os.getenv("RECAP_DAILY_LIMIT", "40"))
 
-# Writers for race recaps (app/writer.py), tried in turn: CHAT_MODEL, then this lighter Gemini
-# model (same key, often free when the main one is busy), then OpenRouter.
+# Ask AI and race recaps try CHAT_MODEL, then this lighter Gemini model (same key, often
+# free when the main one is busy or out of quota); recaps then try OpenRouter. Empty: no backup.
 GEMINI_BACKUP_MODEL = os.getenv("GEMINI_BACKUP_MODEL", "gemini-3.5-flash-lite").strip()
 
 # Last-resort writer when Gemini is busy: a key from openrouter.ai. Empty: no OpenRouter backup.

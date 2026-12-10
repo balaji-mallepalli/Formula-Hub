@@ -6,10 +6,11 @@ import time
 from google import genai
 from google.genai import errors, types
 
-from app.config import EMBED_DIM, EMBED_MODEL, GEMINI_API_KEY
+from app.config import CHAT_MODEL, EMBED_DIM, EMBED_MODEL, GEMINI_API_KEY, GEMINI_BACKUP_MODEL
 
 _client: genai.Client | None = None
 _chat_client: genai.Client | None = None
+_quick_client: genai.Client | None = None
 
 
 class NotConfigured(RuntimeError):
@@ -52,6 +53,30 @@ def chat_client() -> genai.Client:
             ),
         )
     return _chat_client
+
+
+def quick_client() -> genai.Client:
+    """For a model with a backup behind it: no retry and a shorter wait, so a busy or
+    out-of-quota model hands over to the backup in seconds instead of a minute."""
+    global _quick_client
+    _check_key()
+    if _quick_client is None:
+        _quick_client = genai.Client(
+            api_key=GEMINI_API_KEY,
+            http_options=types.HttpOptions(
+                timeout=25_000,  # ms
+                retry_options=types.HttpRetryOptions(attempts=1),
+            ),
+        )
+    return _quick_client
+
+
+def chat_models() -> list[tuple[str, genai.Client]]:
+    """The Gemini models to try in turn, each with the client to call it through:
+    CHAT_MODEL, then GEMINI_BACKUP_MODEL (a lighter model, often free when the main one
+    is busy or out of quota). Every model but the last fails fast."""
+    models = list(dict.fromkeys(m for m in (CHAT_MODEL, GEMINI_BACKUP_MODEL) if m))
+    return [(m, chat_client() if i == len(models) - 1 else quick_client()) for i, m in enumerate(models)]
 
 
 def _normalize(v: list[float]) -> list[float]:

@@ -35,8 +35,8 @@ def _clean(text: str | None) -> str:
     return _THINK.sub("", text or "").strip()
 
 
-def _gemini(model: str, system: str, prompt: str) -> str:
-    response = llm.chat_client().models.generate_content(
+def _gemini(model: str, client, system: str, prompt: str) -> str:
+    response = client.models.generate_content(
         model=model,
         contents=prompt,
         config=types.GenerateContentConfig(system_instruction=system, temperature=0.4),
@@ -63,9 +63,13 @@ def _openrouter(system: str, prompt: str, transport: httpx.BaseTransport | None 
 
 def generate(system: str, prompt: str) -> tuple[str, str]:
     """(text, model that wrote it). Raises WriterUnavailable when every model fails."""
-    for model in dict.fromkeys(m for m in (config.CHAT_MODEL, config.GEMINI_BACKUP_MODEL) if m):
+    try:
+        models = llm.chat_models()
+    except llm.NotConfigured:
+        models = []  # no Gemini key: straight to OpenRouter
+    for model, client in models:
         try:
-            text = _gemini(model, system, prompt)
+            text = _gemini(model, client, system, prompt)
             if text:
                 return text, model
             log.warning("%s wrote nothing; trying the next writer", model)

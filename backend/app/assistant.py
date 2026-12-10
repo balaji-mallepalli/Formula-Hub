@@ -6,8 +6,12 @@ How one question is answered (the "tool-calling loop"):
      call one or more tools, e.g. get_driver_standings(season="current").
   3. We run those tools, send the results back, and go to 1.
 Gemini decides which tools it needs, so one question can mix data and rules.
+
+When CHAT_MODEL is busy or out of quota, the question starts again on the lighter
+GEMINI_BACKUP_MODEL (llm.chat_models), as long as no words have been sent yet.
 """
 
+import logging
 import time
 from collections.abc import Iterator
 from datetime import date
@@ -16,10 +20,11 @@ from typing import Any
 from google.genai import types
 
 from app import llm, tools
-from app.config import CHAT_MODEL
 
 MAX_ROUNDS = 5  # tool-call rounds per question, so a confused model can't loop forever
 DEADLINE = 75  # seconds per question: past this, give up with a clear message
+
+log = logging.getLogger(__name__)
 
 
 class TooSlow(TimeoutError):
@@ -70,6 +75,36 @@ def run(message: str, history: list[dict], deadline: float = DEADLINE) -> Iterat
     ("tool", {name, label}), ("sources", [...]), ("token", "text").
     Raises TooSlow once `deadline` seconds have passed."""
     give_up_at = time.monotonic() + deadline
+    if time.monotonic() > give_up_at:
+        raise TooSlow
+    sources: dict[tuple, dict] = {}  # regulation articles found so far, for citation chips
+    shown: set[str] = set()  # tool labels already sent, so a restart doesn't repeat them
+    answered = False  # once words are on screen, a restart would repeat them: no backup then
+
+    models = llm.chat_models()
+    for i, (model, client) in enumerate(models):
+        try:
+            for event, data in _answer(model, client, message, history, give_up_at, sources):
+                if event == "tool":
+                    if data["label"] in shown:
+                        continue
+                    shown.add(data["label"])
+                elif event == "token":
+                    answered = True
+                yield event, data
+            return
+        except TooSlow:
+            raise
+        except Exception as e:  # busy (503), out of quota (429), timed out: try the next model
+            if answered or i == len(models) - 1:
+                raise
+            log.warning("Ask AI: %s failed (%s); trying %s", model, str(e)[:120], models[i + 1][0])
+
+
+def _answer(
+    model: str, client, message: str, history: list[dict], give_up_at: float, sources: dict
+) -> Iterator[tuple[str, Any]]:
+    """The tool-calling loop on one model."""
 
     def check_time():
         if time.monotonic() > give_up_at:
@@ -84,16 +119,13 @@ def run(message: str, history: list[dict], deadline: float = DEADLINE) -> Iterat
         # We run the tools ourselves (the loop below), not the SDK
         automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
     )
-    sources: dict[tuple, dict] = {}  # regulation articles found so far, for citation chips
 
     for _ in range(MAX_ROUNDS):
         check_time()
         calls: list[types.FunctionCall] = []
         model_parts: list[types.Part] = []
 
-        stream = llm.chat_client().models.generate_content_stream(
-            model=CHAT_MODEL, contents=contents, config=config
-        )
+        stream = client.models.generate_content_stream(model=model, contents=contents, config=config)
         for chunk in stream:
             check_time()
             if not chunk.candidates or not chunk.candidates[0].content:

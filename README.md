@@ -36,7 +36,8 @@ takes about a minute to wake the server).
   (up to 45 points a race), see everyone's picks once they lock, and a season leaderboard
 - **Accounts**: sign up with email and password (bcrypt, 24 h JWT) or with Google; pick a
   favourite driver and team to follow on the home page and highlight in the standings
-- **Ask AI**: a floating chat button on every page; Gemini with tools
+- **Ask AI**: a floating chat button on every page; Gemini with tools (falls back to the
+  lighter `GEMINI_BACKUP_MODEL` when `CHAT_MODEL` is busy or out of quota)
   - `search_regulations`: RAG over the FIA 2026 F1 Regulations (Sections A–C)
   - `get_driver_standings`, `get_constructor_standings`, `get_race_results`, `get_season_calendar`
   - signed-in users' chats are saved to their account, with a history to reopen them
