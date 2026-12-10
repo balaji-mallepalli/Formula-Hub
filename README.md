@@ -1,8 +1,8 @@
-# F1 Hub
+# Formula Hub
 
 [![CI](https://github.com/balaji-mallepalli/f1-hub/actions/workflows/ci.yml/badge.svg)](https://github.com/balaji-mallepalli/f1-hub/actions/workflows/ci.yml)
 
-A Formula 1 fan hub: race countdown, season calendar, standings, race results, and an
+An unofficial Formula 1 fan site: race countdown, season calendar, standings, race results, and an
 **AI assistant** that answers rules questions from the official FIA 2026 regulations
 (with article citations) and results, standings and championship maths from live data.
 
@@ -132,7 +132,7 @@ database is [Neon](https://neon.tech) (Postgres with pgvector).
 ### Sign in with Google (optional)
 
 1. In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), set up the
-   OAuth consent screen (External; app name F1 Hub), then Create credentials → OAuth client
+   OAuth consent screen (External; app name Formula Hub), then Create credentials → OAuth client
    ID → Web application.
 2. Under **Authorised JavaScript origins** add `http://localhost:5173` (dev),
    `http://localhost:8000` and your Render URL. No redirect URIs are needed: Google's

@@ -1,4 +1,4 @@
-"""The F1 Hub assistant: Gemini with tools (rulebook search + live F1 data).
+"""The Formula Hub assistant: Gemini with tools (rulebook search + live F1 data).
 
 How one question is answered (the "tool-calling loop"):
   1. Send the conversation + tool declarations to Gemini.
@@ -25,7 +25,7 @@ DEADLINE = 75  # seconds per question: past this, give up with a clear message
 class TooSlow(TimeoutError):
     """The question took longer than DEADLINE."""
 
-SYSTEM_PROMPT = """You are the F1 Hub assistant. You help fans with Formula 1 rules and data.
+SYSTEM_PROMPT = """You are the Formula Hub assistant. You help fans with Formula 1 rules and data.
 Today is {today}; the current season is {year}.
 
 Tools:

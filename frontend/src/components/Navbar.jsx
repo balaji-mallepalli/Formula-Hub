@@ -2,7 +2,7 @@ import { UserRound } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
-// On phones "Home" is hidden: the F1 HUB logo already links home
+// On phones "Home" is hidden: the Formula Hub logo already links home
 const links = [
   { to: '/', label: 'Home', desktopOnly: true },
   { to: '/calendar', label: 'Calendar' },
@@ -19,7 +19,7 @@ export default function Navbar() {
       {/* Phones: logo on top, links on a full-width row below. Wider: one row. */}
       <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3">
         <NavLink to="/" className="whitespace-nowrap text-2xl font-black italic tracking-tight">
-          <span className="text-f1-red">F1</span> HUB
+          <span className="text-f1-red">FORMULA</span> HUB
         </NavLink>
         {/* Phones: in the logo row. Wider: at the far right. */}
         <div className="ml-auto text-sm font-medium sm:order-last">

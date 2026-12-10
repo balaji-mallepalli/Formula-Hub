@@ -190,7 +190,7 @@ export default function ChatPanel({ open, onClose }) {
             <h2 className="ml-1 text-lg font-semibold">Your chats</h2>
           </>
         ) : (
-          <h2 className="text-lg font-semibold">Ask F1 Hub</h2>
+          <h2 className="text-lg font-semibold">Ask Formula Hub</h2>
         )}
         <div className="ml-auto flex items-center gap-1">
           {(messages.length > 0 || showHistory) && (

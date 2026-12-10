@@ -35,7 +35,7 @@ export default function ChatWidget() {
   return (
     <>
       <section
-        aria-label="Ask F1 Hub chat"
+        aria-label="Ask Formula Hub chat"
         aria-hidden={!open}
         inert={!open}
         className={`fixed z-40 border-f1-line bg-f1-panel shadow-2xl transition duration-200

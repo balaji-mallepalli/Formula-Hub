@@ -1,4 +1,4 @@
-"""POST /api/chat: ask the F1 Hub assistant (rules + live data).
+"""POST /api/chat: ask the Formula Hub assistant (rules + live data).
 
 The response is a Server-Sent Events stream, so the answer appears word by word:
     event: tool     data: {"name": ..., "label": "Checked 2026 driver standings"}

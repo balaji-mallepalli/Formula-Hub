@@ -78,7 +78,7 @@ def auth_config():
 @router.post("/google")
 def google(body: GoogleSignIn):
     """Sign in (or sign up) with Google. The first time, the Google account is linked to
-    the F1 Hub account with the same email, or a new account is made for it."""
+    the Formula Hub account with the same email, or a new account is made for it."""
     if not config.GOOGLE_CLIENT_ID:
         raise HTTPException(503, "Google sign-in isn't set up on this server.")
     try:

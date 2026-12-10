@@ -1,4 +1,4 @@
-# F1 Hub as one image: FastAPI serves the API and the built React site.
+# Formula Hub as one image: FastAPI serves the API and the built React site.
 # Build:  docker build -t f1hub .
 # Run:    docker run -p 8000:8000 -e DATABASE_URL=... -e GEMINI_API_KEY=... -e SECRET_KEY=... f1hub
 
