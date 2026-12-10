@@ -2,7 +2,7 @@
 # Secrets (sync: false) are typed into Render's dashboard, never stored here.
 services:
   - type: web
-    name: f1-hub
+    name: formula-hub
     runtime: docker
     plan: free
     region: singapore
