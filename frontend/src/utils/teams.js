@@ -1,18 +1,21 @@
-// Team colours keyed by Jolpica constructorId (approximate livery colours).
+// Team colours keyed by Jolpica constructorId: F1's official 2026 colours, as OpenF1 gives
+// them (drivers endpoint, team_colour). Kick Sauber has its last (2025) colour. Past seasons
+// use these too. Some are hard to tell apart (Ferrari and Audi, Haas and Cadillac), so charts
+// add a second cue: see colors.js.
 const TEAM_COLORS = {
-  mercedes: '#27f4d2',
-  ferrari: '#e8002d',
-  red_bull: '#3671c6',
-  mclaren: '#ff8000',
+  mercedes: '#00d7b6',
+  ferrari: '#ed1131',
+  red_bull: '#4781d7',
+  mclaren: '#f47600',
   aston_martin: '#229971',
   alpine: '#00a1e8',
-  williams: '#64c4ff',
-  rb: '#6692ff',
-  haas: '#b6babd',
-  sauber: '#52e252',
+  williams: '#1868db',
+  rb: '#6c98ff',
+  haas: '#9c9fa2',
+  sauber: '#01c00e',
   audi: '#f50537',
-  cadillac: '#d4af37',
-  // Older names, for past seasons
+  cadillac: '#909090',
+  // Teams that no longer race (their last colours)
   alphatauri: '#5e8faa',
   toro_rosso: '#469bff',
   alfa: '#c92d4b',

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { niceTicks, spreadLabels } from '../utils/chart'
+import { clashes } from '../utils/colors'
 import { teamColor } from '../utils/teams'
 import { useWidth } from '../utils/useWidth'
 
@@ -16,14 +17,14 @@ const points = (p) => (Number.isInteger(p) ? p : p.toFixed(1))
 /** The lines to draw, one per driver or team, with their colour, dash and label. */
 function series(data, kind) {
   if (kind === 'constructors') {
-    return data.constructors.map((e) => ({
-      key: e.team.id,
-      label: e.team.name,
-      short: e.team.name,
-      color: teamColor(e.team.id),
-      dashed: false,
-      points: e.points,
-    }))
+    // A team whose colour looks like one higher up the table gets a dashed line
+    const drawn = []
+    return data.constructors.map((e) => {
+      const color = teamColor(e.team.id)
+      const dashed = clashes(color, drawn)
+      drawn.push(color)
+      return { key: e.team.id, label: e.team.name, short: e.team.name, color, dashed, points: e.points }
+    })
   }
   // Drivers are in championship order, so the first one seen of each team is its lead driver
   const seen = new Set()

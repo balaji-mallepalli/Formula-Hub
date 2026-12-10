@@ -23,6 +23,12 @@ export function colorDistance(a, b) {
 }
 
 const MIN_DISTANCE = 20
+// Below this, two chart lines look like one colour (Ferrari and Audi, Haas and Cadillac,
+// Red Bull and the other blues): the later one is dashed.
+const CLASH_DISTANCE = 10
+
+/** Whether `color` is too close to any of `others` to tell apart in a chart line. */
+export const clashes = (color, others) => others.some((c) => colorDistance(color, c) < CLASH_DISTANCE)
 const FALLBACKS = ['#f0f0f0', '#ffd12e', '#c77dff']
 
 /** Colours for a two-driver comparison: team colours, unless they're too alike

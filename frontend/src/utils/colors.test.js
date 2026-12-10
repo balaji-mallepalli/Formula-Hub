@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { colorDistance, pairColors } from './colors'
+import { clashes, colorDistance, pairColors } from './colors'
 import { teamColor } from './teams'
 
 describe('colorDistance', () => {
@@ -13,6 +13,18 @@ describe('colorDistance', () => {
 
   it('is symmetric', () => {
     expect(colorDistance('#e8002d', '#3671c6')).toBeCloseTo(colorDistance('#3671c6', '#e8002d'), 10)
+  })
+})
+
+describe('clashes', () => {
+  it('flags the 2026 colours that look alike', () => {
+    expect(clashes(teamColor('audi'), [teamColor('ferrari')])).toBe(true)
+    expect(clashes(teamColor('cadillac'), [teamColor('haas')])).toBe(true)
+  })
+
+  it('leaves clearly different colours alone', () => {
+    expect(clashes(teamColor('mclaren'), [teamColor('ferrari'), teamColor('mercedes')])).toBe(false)
+    expect(clashes(teamColor('ferrari'), [])).toBe(false)
   })
 })
 
