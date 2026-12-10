@@ -1,19 +1,16 @@
 import { useState } from 'react'
-import { f1DriverId, initials, seasonPhoto, sized, useHeadshots } from '../utils/headshots'
+import { initials, photoSources, useHeadshots } from '../utils/headshots'
 import { teamColor } from '../utils/teams'
 
-/** A driver's photo in a circle ringed in the team colour. Tried in turn: the photo in that
- *  season's team suit (2024 onwards), their latest photo from OpenF1 (2023 onwards), then
- *  their initials. */
+/** A driver's photo in a circle ringed in the team colour, in that team's suit when
+ *  formula1.com has one; else in black and white from another team (see photoSources);
+ *  their initials when there is no photo at all. */
 export default function DriverPhoto({ code, name, teamId, season, size = 32, className = '' }) {
-  const oldUrl = useHeadshots()[code]
-  const sources = [
-    seasonPhoto(f1DriverId(oldUrl, name), teamId, Number(season), size),
-    oldUrl && sized(oldUrl, size),
-  ].filter(Boolean)
+  const { urls, teams } = useHeadshots()
+  const sources = photoSources({ code, name, teamId, season, size, urls, teams })
   const [failed, setFailed] = useState([]) // sources that didn't load
-  const src = sources.find((s) => !failed.includes(s))
-  const showPhoto = !!src
+  const photo = sources.find((s) => !failed.includes(s.src))
+  const showPhoto = !!photo
   return (
     <span
       className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-f1-dark ring-2 ${className}`}
@@ -21,15 +18,16 @@ export default function DriverPhoto({ code, name, teamId, season, size = 32, cla
     >
       {showPhoto ? (
         <img
-          key={src}
-          src={src}
+          key={photo.src}
+          src={photo.src}
           alt={name ?? code}
+          title={photo.grey ? 'Photo from a later season with another team' : undefined}
           width={size}
           height={size}
           loading="lazy"
           referrerPolicy="no-referrer"
-          onError={() => setFailed((f) => [...f, src])}
-          className="h-full w-full object-cover object-top"
+          onError={() => setFailed((f) => [...f, photo.src])}
+          className={`h-full w-full object-cover object-top ${photo.grey ? 'grayscale' : ''}`}
         />
       ) : (
         <span

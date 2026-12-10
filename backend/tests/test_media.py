@@ -5,8 +5,9 @@ from datetime import datetime, timezone
 import pytest
 from fastapi import HTTPException
 
-from app import openf1
+from app import jolpica, openf1
 from app.routers import media
+from tests.jolpica_data import driver_standings
 
 THIS_YEAR = datetime.now(timezone.utc).year
 
@@ -56,3 +57,24 @@ def test_openf1_failure_gives_no_photos_not_an_error(client, monkeypatch):
     monkeypatch.setattr(media, "_cache", {"at": 0.0, "data": None})
     r = client.get("/api/media/headshots")
     assert (r.status_code, r.json()) == (200, {})
+
+
+def test_photo_teams_list_each_drivers_teams_since_2024(client, fake_jolpica, monkeypatch):
+    monkeypatch.setattr(media, "_teams_cache", {"at": 0.0, "data": None})
+    for year in range(2024, THIS_YEAR + 1):
+        fake_jolpica[f"{year}/driverStandings"] = driver_standings(year, 1, [])  # not started
+    fake_jolpica["2024/driverStandings"] = driver_standings(2024, 24, [("VER", 437, 9), ("RUS", 245, 2)])
+    fake_jolpica["2025/driverStandings"] = driver_standings(2025, 24, [("VER", 421, 8)])
+    teams = client.get("/api/media/photo-teams").json()
+    assert teams["RUS"] == {"mercedes": [2024]}
+    assert teams["VER"] == {"red_bull": [2025, 2024]}  # newest first
+
+
+def test_photo_teams_without_jolpica_is_empty(client, monkeypatch):
+    monkeypatch.setattr(media, "_teams_cache", {"at": 0.0, "data": None})
+
+    async def down(path, **kwargs):
+        raise HTTPException(503, "Jolpica is down")
+
+    monkeypatch.setattr(jolpica, "get", down)
+    assert client.get("/api/media/photo-teams").json() == {}

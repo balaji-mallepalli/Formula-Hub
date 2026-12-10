@@ -1,26 +1,53 @@
 import { useEffect, useState } from 'react'
-import { getHeadshots } from '../api'
-import { photoFolder } from './teams'
+import { getHeadshots, getPhotoTeams } from '../api'
+import { FIRST_PHOTO_SEASON, photoFolder } from './teams'
 
 // Driver photos, {code: formula1.com URL}, loaded once per visit and shared by every photo.
 // These come from OpenF1 and live in an old formula1.com folder that keeps each driver's
 // last uploaded photo, often in a previous team's suit: seasonPhoto() is tried first.
+// Loaded with them: {code: {teamId: [seasons]}}, the teams each driver raced for from 2024.
 let loaded = null
 let request = null
 
-function loadHeadshots() {
-  request ??= getHeadshots()
-    .catch(() => ({})) // no photos is fine: initials show instead
-    .then((map) => (loaded = map))
+function loadPhotos() {
+  request ??= Promise.all([getHeadshots(), getPhotoTeams()].map((r) => r.catch(() => ({})))).then(
+    ([urls, teams]) => (loaded = { urls, teams }), // nothing is fine: initials show instead
+  )
   return request
 }
 
 export function useHeadshots() {
-  const [map, setMap] = useState(loaded)
+  const [photos, setPhotos] = useState(loaded)
   useEffect(() => {
-    if (!loaded) loadHeadshots().then(setMap)
+    if (!loaded) loadPhotos().then(setPhotos)
   }, [])
-  return map ?? {}
+  return photos ?? { urls: {}, teams: {} }
+}
+
+/** The photos to try for a driver on a page about `season`, best first, as {src, grey}.
+ *  2024 onwards: that season's photo in that team's suit, then their latest photo.
+ *  Earlier: their newest photo (2024 on) with the same team, if any; else their latest
+ *  photo, whatever the team (in their newest team's suit, then OpenF1's), shown in black
+ *  and white (grey) so another team's suit doesn't pass for this one's. */
+export function photoSources({ code, name, teamId, season, size, urls, teams }) {
+  const oldUrl = urls[code]
+  const id = f1DriverId(oldUrl, name)
+  const year = Number(season) || new Date().getFullYear()
+  if (year >= FIRST_PHOTO_SEASON) {
+    return [seasonPhoto(id, teamId, year, size), oldUrl && sized(oldUrl, size)]
+      .filter(Boolean)
+      .map((src) => ({ src, grey: false }))
+  }
+  const sameTeam = (teams[code]?.[teamId] ?? []).map((s) => seasonPhoto(id, teamId, s, size))
+  // Their newest season and team, e.g. {ferrari: [2026, 2025], ...} -> 2026 Ferrari
+  const [latestTeam, [latestSeason] = []] =
+    Object.entries(teams[code] ?? {}).sort(([, a], [, b]) => b[0] - a[0])[0] ?? []
+  const latest = latestTeam && seasonPhoto(id, latestTeam, latestSeason, size)
+  const other = [latest, oldUrl && sized(oldUrl, size)].filter((s) => s && !sameTeam.includes(s))
+  return [
+    ...sameTeam.map((src) => ({ src, grey: false })),
+    ...[...new Set(other)].map((src) => ({ src, grey: true })),
+  ]
 }
 
 /** formula1.com's id for a driver, e.g. "lewham01": from their old photo link, else made the

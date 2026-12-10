@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { f1DriverId, seasonPhoto, initials, sized } from './headshots'
+import { f1DriverId, photoSources, seasonPhoto, initials, sized } from './headshots'
 import { teamLogo } from './teams'
 
 describe('driver photos and team logos', () => {
@@ -62,5 +62,35 @@ describe('seasonPhoto', () => {
   it('asks for a bigger image for big circles', () => {
     expect(seasonPhoto('lewham01', 'ferrari', 2026, 112)).toContain('w_224,h_224')
     expect(seasonPhoto('lewham01', 'ferrari', 2026, 28)).toContain('w_96,h_96')
+  })
+})
+
+describe('photoSources', () => {
+  const urls = { HAM: OLD }
+  const teams = { HAM: { ferrari: [2026, 2025], mercedes: [2024] } }
+  const photos = (teamId, season) => photoSources({ code: 'HAM', name: 'Lewis Hamilton', teamId, season, size: 40, urls, teams })
+
+  it("from 2024: that season's team photo, then the latest photo, in colour", () => {
+    const [first, second] = photos('ferrari', 2026)
+    expect(first.src).toContain('/2026/ferrari/lewham01/')
+    expect(second).toEqual({ src: OLD, grey: false })
+    expect(first.grey).toBe(false)
+  })
+
+  it("before 2024: the newest photo in the same team's suit first, in colour", () => {
+    const [first] = photos('mercedes', 2020)
+    expect(first.src).toContain('/2024/mercedes/lewham01/')
+    expect(first.grey).toBe(false)
+  })
+
+  it('before 2024, with no photo for that team: their latest photo, in black and white', () => {
+    const [first, second] = photos('mclaren', 2008)
+    expect(first).toEqual({ src: expect.stringContaining('/2026/ferrari/lewham01/'), grey: true })
+    expect(second).toEqual({ src: OLD, grey: true })
+  })
+
+  it('drivers who retired before 2024 have no photo', () => {
+    const none = photoSources({ code: 'VET', name: 'Sebastian Vettel', teamId: 'ferrari', season: 2019, size: 40, urls, teams })
+    expect(none).toEqual([])
   })
 })
