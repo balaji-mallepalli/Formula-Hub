@@ -2,7 +2,7 @@
 # Secrets (sync: false) are typed into Render's dashboard, never stored here.
 services:
   - type: web
-    name: formula-hub
+    name: formulahub  # the address: formulahub.onrender.com
     runtime: docker
     plan: free
     region: singapore

@@ -6,6 +6,9 @@ An unofficial Formula 1 fan site: race countdown, season calendar, standings, ra
 **AI assistant** that answers rules questions from the official FIA 2026 regulations
 (with article citations) and results, standings and championship maths from live data.
 
+Live at **https://formulahub.onrender.com** (free hosting: the first visit after a quiet spell
+takes about a minute to wake the server).
+
 ## Features
 
 - **Home**: next race weekend with a live countdown and the session schedule in your timezone
