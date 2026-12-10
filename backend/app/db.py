@@ -77,6 +77,15 @@ CREATE TABLE IF NOT EXISTS chats (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS chats_user_idx ON chats (user_id, updated_at DESC);
+
+-- Jolpica answers (see app/jolpica.py), so restarts and the free plan's sleeps
+-- don't refetch everything. Rows untouched for 90 days are removed at startup.
+CREATE TABLE IF NOT EXISTS jolpica_cache (
+    key        TEXT PRIMARY KEY,          -- e.g. "2026/results@100"
+    fetched_at TIMESTAMPTZ NOT NULL,
+    data       JSONB NOT NULL
+);
+DELETE FROM jolpica_cache WHERE fetched_at < now() - interval '90 days';
 """
 
 _pool: ConnectionPool | None = None

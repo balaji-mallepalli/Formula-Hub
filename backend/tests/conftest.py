@@ -25,6 +25,7 @@ def no_network(monkeypatch, tmp_path):
 
     monkeypatch.setattr(httpx.AsyncClient, "send", blocked)
     monkeypatch.setattr(jolpica, "_cache", {})
+    monkeypatch.setattr(jolpica, "STORE_ENABLED", False)
     monkeypatch.setattr(openf1, "CACHE_DIR", tmp_path / "openf1")
     monkeypatch.setattr(standings, "PROGRESS_CACHE_DIR", tmp_path / "progress")
 

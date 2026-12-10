@@ -159,6 +159,10 @@ docker run --rm -p 8000:8000 --env-file backend/.env -e SECRET_KEY=<32+ characte
 
 ## Notes
 
+- Race data comes from [Jolpica](https://github.com/jolpica/jolpica-f1), which allows
+  about 500 requests an hour from one address (shared with other apps on Render's free
+  plan). Answers are kept in Postgres (`jolpica_cache`), finished seasons for 30 days, so
+  restarts don't refetch them; if Jolpica refuses, the last copy is shown instead.
 - On the Gemini free tier, a question needs 2–3 model calls, so answers can take
   30–60 s when asked in quick succession. After 75 s Ask AI gives up with a message
   instead of waiting longer.

@@ -15,6 +15,7 @@ from psycopg_pool import PoolTimeout  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
 from app.config import STATIC_DIR  # noqa: E402
+from app import jolpica  # noqa: E402
 from app.db import init_db  # noqa: E402
 from app.routers import (  # noqa: E402
     auth, calendar, chat, chats, drivers, home, predictions, replay, results, standings, strategy, teams,
@@ -31,6 +32,7 @@ async def lifespan(app: FastAPI):
     try:
         init_db()
     except psycopg.OperationalError:
+        jolpica.STORE_ENABLED = False
         log.warning("Database not reachable; chat and accounts are disabled. Run: docker compose up -d")
     yield
 
