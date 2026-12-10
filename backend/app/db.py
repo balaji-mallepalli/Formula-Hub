@@ -86,6 +86,18 @@ CREATE TABLE IF NOT EXISTS jolpica_cache (
     data       JSONB NOT NULL
 );
 DELETE FROM jolpica_cache WHERE fetched_at < now() - interval '90 days';
+
+-- AI-written race recaps (see app/routers/recap.py), written once per race.
+-- version: a new prompt version writes them again; model: which AI wrote it.
+CREATE TABLE IF NOT EXISTS race_recaps (
+    season     INT NOT NULL,
+    round      INT NOT NULL,
+    version    INT NOT NULL,
+    model      TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL,
+    text       TEXT NOT NULL,
+    PRIMARY KEY (season, round, version)
+);
 """
 
 _pool: ConnectionPool | None = None

@@ -15,7 +15,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import auth, config, db, jolpica, openf1
-from app.routers import standings
+from app.routers import recap, standings
 
 
 @pytest.fixture(autouse=True)
@@ -26,6 +26,9 @@ def no_network(monkeypatch, tmp_path):
     monkeypatch.setattr(httpx.AsyncClient, "send", blocked)
     monkeypatch.setattr(jolpica, "_cache", {})
     monkeypatch.setattr(jolpica, "STORE_ENABLED", False)
+    monkeypatch.setattr(recap, "STORE_ENABLED", False)
+    monkeypatch.setattr(recap, "_memory", {})
+    monkeypatch.setattr(recap, "_today", {"day": None, "count": 0})
     monkeypatch.setattr(openf1, "CACHE_DIR", tmp_path / "openf1")
     monkeypatch.setattr(standings, "PROGRESS_CACHE_DIR", tmp_path / "progress")
 

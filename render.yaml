@@ -22,3 +22,5 @@ services:
         sync: false
       - key: GOOGLE_CLIENT_ID  # optional: "Sign in with Google"
         sync: false
+      - key: OPENROUTER_API_KEY  # optional: backup AI writer for race recaps
+        sync: false

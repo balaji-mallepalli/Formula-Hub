@@ -12,14 +12,18 @@ An unofficial Formula 1 fan site: race countdown, season calendar, standings, ra
 - **Calendar**: every round of a season; finished races link to their results
 - **Standings**: drivers' and constructors' championships, with a points-through-the-season chart
   and, while a season is running, who can still mathematically win the title
-- **Results**: for every race, four tabs
-  - Classification: positions gained, gaps and fastest lap
+- **Results**: for every race, five tabs
+  - Classification: positions gained, gaps and fastest lap, with an AI-written race recap on
+    top and the stewards' penalties below
+  - Race events: the race lap by lap in plain English (Safety Car, investigations, penalties,
+    track limits, pit stops, retirements), from the FIA race control messages (2023 onwards)
   - Tyre strategy: every driver's stints and pit stops
   - Race replay: lap-by-lap animated leaderboard with a live track map, gaps, tyres, pit stops
     and Safety Car / red flag periods (0.25×–4×)
   - Head-to-head: two drivers' fastest laps compared (speed, throttle, brake, gear, time gap)
     with a track map of who was faster where
-- **Drivers and teams**: the grid of every season, and a page for each driver and team
+- **Drivers and teams**: the grid of every season, and a page for each driver and team, with
+  driver photos and team logos (loaded from formula1.com, never stored here)
   - Career: titles, starts, wins, podiums, poles and fastest laps (one small Jolpica request each)
   - Season: the points chart, a team-mate head-to-head (qualifying, race, points) and every race
     beside the team-mate's, even when a driver changed team mid-season
@@ -33,6 +37,11 @@ An unofficial Formula 1 fan site: race countdown, season calendar, standings, ra
   - `search_regulations`: RAG over the FIA 2026 F1 Regulations (Sections A–C)
   - `get_driver_standings`, `get_constructor_standings`, `get_race_results`, `get_season_calendar`
   - signed-in users' chats are saved to their account, with a history to reopen them
+- **Race recaps**: three short paragraphs per race, written once from a fact sheet of our own
+  data (`backend/app/race_recap.py`) and saved in Postgres. The writer tries `CHAT_MODEL`, then
+  the lighter `GEMINI_BACKUP_MODEL`, then, if `OPENROUTER_API_KEY` is set, a free model on
+  [OpenRouter](https://openrouter.ai) (NVIDIA Nemotron 3 Ultra by default). `RECAP_DAILY_LIMIT`
+  caps new recaps a day
 
 ## How the AI part works
 
@@ -127,7 +136,8 @@ database is [Neon](https://neon.tech) (Postgres with pgvector).
 
 3. **Render**: New → Blueprint → this repository. Fill in `GEMINI_API_KEY`,
    `DATABASE_URL` (Neon's string) and `SECRET_KEY` (32+ random characters:
-   `python -c "import secrets; print(secrets.token_urlsafe(32))"`).
+   `python -c "import secrets; print(secrets.token_urlsafe(32))"`). Optional:
+   `OPENROUTER_API_KEY`, a backup writer for race recaps when Gemini is busy.
 
 ### Sign in with Google (optional)
 

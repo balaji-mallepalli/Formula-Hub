@@ -1,6 +1,7 @@
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { getRaceEvents, getReplay, getResults, getSeason, getSessionLaps, getStrategy, getTelemetry } from '../api'
 import RaceEvents, { CarChips, EventIcon } from '../components/RaceEvents'
+import RaceRecap from '../components/RaceRecap'
 import RaceReplay from '../components/RaceReplay'
 import SeasonSelect from '../components/SeasonSelect'
 import Status from '../components/Status'
@@ -91,6 +92,7 @@ export default function Results() {
         <HeadToHeadTab year={year} round={result.data.round} />
       ) : (
         <>
+          <RaceRecap year={year} round={result.data.round} />
           <ResultsTable rows={result.data.results} year={year} />
           <StewardsNotes year={year} round={result.data.round} />
         </>

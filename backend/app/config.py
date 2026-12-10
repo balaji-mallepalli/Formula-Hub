@@ -17,6 +17,17 @@ EMBED_DIM = 768  # gemini-embedding-001 supports 768/1536/3072; 768 is plenty an
 # Ask AI questions the whole site may ask per day (UTC), to protect the Gemini quota
 CHAT_DAILY_LIMIT = int(os.getenv("CHAT_DAILY_LIMIT", "300"))
 
+# New race recaps the site may write per day (UTC); each is written once and saved
+RECAP_DAILY_LIMIT = int(os.getenv("RECAP_DAILY_LIMIT", "40"))
+
+# Writers for race recaps (app/writer.py), tried in turn: CHAT_MODEL, then this lighter Gemini
+# model (same key, often free when the main one is busy), then OpenRouter.
+GEMINI_BACKUP_MODEL = os.getenv("GEMINI_BACKUP_MODEL", "gemini-3.5-flash-lite").strip()
+
+# Last-resort writer when Gemini is busy: a key from openrouter.ai. Empty: no OpenRouter backup.
+OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "").strip()
+OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "nvidia/nemotron-3-ultra-550b-a55b:free").strip()
+
 # Signs sign-in tokens. Optional: without it, app/auth.py makes one and keeps it in cache/
 SECRET_KEY = os.getenv("SECRET_KEY", "").strip()
 
