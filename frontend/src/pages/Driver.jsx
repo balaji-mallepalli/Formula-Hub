@@ -7,6 +7,8 @@ import StatList from '../components/StatList'
 import Status from '../components/Status'
 import { ageOn, finishLabel, formatPoints, isClassified, ordinal } from '../utils/results'
 import { teamColor } from '../utils/teams'
+import DriverPhoto from '../components/DriverPhoto'
+import TeamLogo from '../components/TeamLogo'
 import { CURRENT_YEAR } from '../utils/time'
 import { useKeyedFetch } from '../utils/useKeyedFetch'
 
@@ -98,7 +100,8 @@ export default function Driver() {
 
 function DriverHeader({ driver, team, color }) {
   return (
-    <header className="flex items-end gap-5">
+    <header className="flex flex-wrap items-end gap-5">
+      <DriverPhoto code={driver.code} name={driver.name} teamId={team?.id} size={112} />
       {driver.number && (
         <span
           className="text-7xl leading-[0.8] font-black italic tabular-nums sm:text-8xl"
@@ -116,7 +119,7 @@ function DriverHeader({ driver, team, color }) {
           {driver.date_of_birth && <span>Age {ageOn(driver.date_of_birth)}</span>}
           {team && (
             <Link to={`/teams/${team.id}`} className="flex items-center gap-2 text-white hover:underline">
-              <span className="h-4 w-1 rounded" style={{ background: color }} />
+              <TeamLogo id={team.id} name={team.name} height={16} />
               {team.name}
             </Link>
           )}

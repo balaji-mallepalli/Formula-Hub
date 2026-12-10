@@ -20,8 +20,7 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <Navbar />
-        {/* pb-24: room to scroll the last content above the floating chat button */}
-        <main className="mx-auto max-w-6xl px-4 pt-8 pb-24">
+        <main className="mx-auto max-w-6xl px-4 pt-8 pb-12">
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/calendar" element={<Calendar />} />
@@ -45,6 +44,11 @@ export default function App() {
             <Route path="/chat" element={<Navigate to="/" replace state={{ openChat: true }} />} />
           </Routes>
         </main>
+        {/* pb-28: room to scroll the footer above the floating chat button */}
+        <footer className="mx-auto max-w-6xl border-t border-f1-line px-4 pt-6 pb-28 text-xs text-gray-500">
+          Unofficial fan site, not associated with Formula 1. Driver photos and team logos belong to
+          their owners. Data from Jolpica and OpenF1.
+        </footer>
         <ChatWidget />
       </AuthProvider>
     </BrowserRouter>

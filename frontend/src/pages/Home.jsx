@@ -8,6 +8,8 @@ import Status from '../components/Status'
 import { useAuth } from '../context/AuthContext'
 import { driverPath, teamPath } from '../utils/links'
 import { teamColor } from '../utils/teams'
+import DriverPhoto from '../components/DriverPhoto'
+import TeamLogo from '../components/TeamLogo'
 import { formatDay } from '../utils/time'
 
 export default function Home() {
@@ -76,8 +78,8 @@ function SeasonVerdict({ season, nextSeason }) {
         <p className="text-gray-400">
           {finished ? `${season.year} season, final result` : `${season.year} season, after round ${season.round}`}
         </p>
-        <h1 className="mt-2 flex items-stretch gap-4 text-4xl leading-tight font-black uppercase italic md:text-6xl">
-          <span className="w-2 shrink-0 rounded-sm" style={{ backgroundColor: teamColor(champion.team?.id) }} />
+        <h1 className="mt-2 flex items-center gap-5 text-4xl leading-tight font-black uppercase italic md:text-6xl">
+          <DriverPhoto code={champion.driver.code} name={champion.driver.name} teamId={champion.team?.id} size={88} />
           <Link to={driverPath(champion.driver.id, season.year)} className="hover:underline">
             {champion.driver.name}
           </Link>
@@ -136,7 +138,7 @@ function LastRace({ race, year, final }) {
         {race.podium.map((r) => (
           <li key={r.driver.id} className="flex items-center gap-4 py-3">
             <span className="w-5 text-lg font-semibold tabular-nums text-gray-400">{r.position}</span>
-            <span className="h-8 w-1 rounded-sm" style={{ backgroundColor: teamColor(r.team.id) }} />
+            <DriverPhoto code={r.driver.code} name={r.driver.name} teamId={r.team.id} size={40} />
             <div className="min-w-0 flex-1">
               <Link to={driverPath(r.driver.id, year)} className="block truncate font-semibold hover:underline">
                 {r.driver.name}
@@ -182,8 +184,15 @@ function Championship({ title, rows, kind, year }) {
           const color = teamColor(r.team?.id)
           return (
             <li key={r.driver?.id ?? r.team.id}>
-              <div className="flex items-baseline gap-3">
+              <div className="flex items-center gap-3">
                 <span className="w-4 text-sm tabular-nums text-gray-400">{r.position}</span>
+                {kind === 'drivers' ? (
+                  <DriverPhoto code={r.driver.code} name={r.driver.name} teamId={r.team?.id} size={24} />
+                ) : (
+                  <span className="flex w-12 shrink-0 justify-center">
+                    <TeamLogo id={r.team.id} name={r.team.name} height={16} />
+                  </span>
+                )}
                 <Link
                   to={kind === 'drivers' ? driverPath(r.driver.id, year) : teamPath(r.team.id, year)}
                   className="min-w-0 flex-1 truncate font-medium hover:underline"
@@ -193,7 +202,7 @@ function Championship({ title, rows, kind, year }) {
                 <span className="tabular-nums font-semibold">{r.points}</span>
               </div>
               {/* Points relative to the leader */}
-              <div className="mt-1.5 ml-7 h-1 overflow-hidden rounded-full bg-f1-dark">
+              <div className={`mt-1.5 h-1 overflow-hidden rounded-full bg-f1-dark ${kind === 'drivers' ? 'ml-14' : 'ml-[5.5rem]'}`}>
                 <div className="h-full rounded-full" style={{ width: `${(r.points / leader) * 100}%`, backgroundColor: color }} />
               </div>
             </li>

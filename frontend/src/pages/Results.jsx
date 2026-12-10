@@ -8,7 +8,7 @@ import StrategyChart from '../components/StrategyChart'
 import TelemetryCompare from '../components/TelemetryCompare'
 import { driverPath, teamPath } from '../utils/links'
 import { stewardsNotes } from '../utils/raceEvents'
-import { teamColor } from '../utils/teams'
+import DriverPhoto from '../components/DriverPhoto'
 import { CURRENT_YEAR, formatDay, formatLapTime, isPast } from '../utils/time'
 import { useKeyedFetch } from '../utils/useKeyedFetch'
 
@@ -303,7 +303,7 @@ function ResultsTable({ rows, year }) {
                 <td className="px-4 py-3 font-semibold tabular-nums text-gray-300">{r.position}</td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
-                    <span className="h-6 w-1 rounded" style={{ background: teamColor(r.team.id) }} />
+                    <DriverPhoto code={r.driver.code} name={r.driver.name} teamId={r.team.id} size={28} />
                     <Link to={driverPath(r.driver.id, year)} className="font-semibold hover:underline">
                       {r.driver.name}
                     </Link>

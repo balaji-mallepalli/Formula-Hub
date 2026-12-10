@@ -8,6 +8,8 @@ import Status from '../components/Status'
 import { useAuth } from '../context/AuthContext'
 import { driverPath, teamPath } from '../utils/links'
 import { teamColor } from '../utils/teams'
+import DriverPhoto from '../components/DriverPhoto'
+import TeamLogo from '../components/TeamLogo'
 import { CURRENT_YEAR } from '../utils/time'
 
 const TABS = [
@@ -124,7 +126,13 @@ function StandingsTable({ rows, kind, favourite, year }) {
                 <td className="px-4 py-3 font-semibold tabular-nums text-gray-300">{row.position}</td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
-                    <span className="h-6 w-1 rounded" style={{ background: color }} />
+                    {kind === 'drivers' ? (
+                      <DriverPhoto code={row.driver.code} name={row.driver.name} teamId={row.team?.id} size={28} />
+                    ) : (
+                      <span className="flex w-16 shrink-0 justify-center">
+                        <TeamLogo id={row.team.id} name={row.team.name} height={20} />
+                      </span>
+                    )}
                     {kind === 'drivers' ? (
                       <div>
                         <Link to={driverPath(row.driver.id, year)} className="font-semibold hover:underline">

@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getResults, getStandings } from '../api'
 import { driverPath, teamPath } from '../utils/links'
-import { teamColor } from '../utils/teams'
+import DriverPhoto from './DriverPhoto'
+import TeamLogo from './TeamLogo'
 
 const ordinal = (n) => {
   const s = ['th', 'st', 'nd', 'rd']
@@ -67,7 +68,9 @@ export default function FavouritesCard({ user, year, lastRace }) {
       label: 'Your driver',
       name: driver.driver.name,
       to: driverPath(driverId, year),
-      color: teamColor(driver.team?.id),
+      visual: (
+        <DriverPhoto code={driver.driver.code} name={driver.driver.name} teamId={driver.team?.id} size={56} />
+      ),
       position: driver.position,
       points: driver.points,
       gap: gap(data.drivers, driver, (r) => r.driver.name),
@@ -80,7 +83,11 @@ export default function FavouritesCard({ user, year, lastRace }) {
       label: 'Your team',
       name: team.team.name,
       to: teamPath(teamId, year),
-      color: teamColor(team.team.id),
+      visual: (
+        <span className="flex w-14 shrink-0 justify-center pt-1">
+          <TeamLogo id={team.team.id} name={team.team.name} height={28} />
+        </span>
+      ),
       position: team.position,
       points: team.points,
       gap: gap(data.teams, team, (r) => r.team.name),
@@ -92,7 +99,7 @@ export default function FavouritesCard({ user, year, lastRace }) {
     <section className={`grid gap-4 ${items.length > 1 ? 'md:grid-cols-2' : ''}`}>
       {items.map((item) => (
         <div key={item.key} className="flex gap-4 rounded-xl border border-f1-line bg-f1-panel p-5">
-          <span className="w-1 shrink-0 rounded" style={{ backgroundColor: item.color }} />
+          {item.visual}
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-1.5 text-sm text-gray-400">
               <Star size={14} strokeWidth={1.75} aria-hidden="true" />

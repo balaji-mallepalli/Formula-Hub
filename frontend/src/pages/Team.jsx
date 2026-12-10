@@ -6,6 +6,8 @@ import StatList from '../components/StatList'
 import Status from '../components/Status'
 import { finishLabel, formatPoints, isClassified, ordinal } from '../utils/results'
 import { teamColor } from '../utils/teams'
+import DriverPhoto from '../components/DriverPhoto'
+import TeamLogo from '../components/TeamLogo'
 import { CURRENT_YEAR } from '../utils/time'
 import { useKeyedFetch } from '../utils/useKeyedFetch'
 
@@ -28,8 +30,8 @@ export default function Team() {
 
   return (
     <div>
-      <header className="flex items-stretch gap-4">
-        <span className="w-2 shrink-0 rounded" style={{ background: color }} />
+      <header className="flex items-center gap-5">
+        <TeamLogo id={team.id} name={team.name} height={48} />
         <div className="min-w-0 py-1">
           <h1 className="text-3xl leading-tight font-black uppercase italic sm:text-4xl">{team.name}</h1>
           {team.nationality && <p className="mt-1 text-sm text-gray-400">{team.nationality}</p>}
@@ -71,13 +73,13 @@ export default function Team() {
       {!season.data ? (
         <Status loading={season.loading} error={season.error} />
       ) : (
-        <SeasonView season={season.data} color={color} progress={progress.data} progressError={progress.error} />
+        <SeasonView teamId={team.id} season={season.data} color={color} progress={progress.data} progressError={progress.error} />
       )}
     </div>
   )
 }
 
-function SeasonView({ season, color, progress, progressError }) {
+function SeasonView({ teamId, season, color, progress, progressError }) {
   const { standing, drivers, races } = season
   const podiums = races.reduce((n, r) => n + r.cars.filter((c) => ['1', '2', '3'].includes(c.finish)).length, 0)
   // The chart: the team's drivers
@@ -120,6 +122,7 @@ function SeasonView({ season, color, progress, progressError }) {
                   <span className="w-7 text-right font-black italic tabular-nums" style={{ color }}>
                     {d.driver.number}
                   </span>
+                  <DriverPhoto code={d.driver.code} name={d.driver.name} teamId={teamId} size={36} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{d.driver.name}</span>
                     <span className="text-xs text-gray-400">
