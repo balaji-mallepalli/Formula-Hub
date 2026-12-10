@@ -69,7 +69,7 @@ export default function FavouritesCard({ user, year, lastRace }) {
       name: driver.driver.name,
       to: driverPath(driverId, year),
       visual: (
-        <DriverPhoto code={driver.driver.code} name={driver.driver.name} teamId={driver.team?.id} size={56} />
+        <DriverPhoto code={driver.driver.code} name={driver.driver.name} teamId={driver.team?.id} season={year} size={56} />
       ),
       position: driver.position,
       points: driver.points,

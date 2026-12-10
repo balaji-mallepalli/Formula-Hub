@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { initials, sized } from './headshots'
+import { f1DriverId, seasonPhoto, initials, sized } from './headshots'
 import { teamLogo } from './teams'
 
 describe('driver photos and team logos', () => {
@@ -21,5 +21,46 @@ describe('driver photos and team logos', () => {
     expect(teamLogo('mercedes')).toContain('2026mercedeslogowhite.webp') // black logo: white version
     expect(teamLogo('sauber')).toContain('/2024/kicksauber/')
     expect(teamLogo('toro_rosso')).toBeNull()
+  })
+})
+
+const OLD = 'https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/L/LEWHAM01_Lewis_Hamilton/lewham01.png.transform/1col/image.png'
+
+describe('f1DriverId', () => {
+  it('reads the id from the old photo link', () => {
+    expect(f1DriverId(OLD, 'Lewis Hamilton')).toBe('lewham01')
+  })
+
+  it('builds it from the name for drivers OpenF1 has no photo of', () => {
+    expect(f1DriverId(undefined, 'Rafael Câmara')).toBe('rafcam01')
+    expect(f1DriverId(undefined, 'Andrea Kimi Antonelli')).toBe('andant01')
+    expect(f1DriverId(undefined, 'Nico Hülkenberg')).toBe('nichul01')
+  })
+
+  it('gives up on a single name', () => {
+    expect(f1DriverId(undefined, 'Zhou')).toBeNull()
+  })
+})
+
+describe('seasonPhoto', () => {
+  it("points at that season's team folder", () => {
+    expect(seasonPhoto('lewham01', 'ferrari', 2026, 40)).toContain(
+      'common/f1/2026/ferrari/lewham01/2026ferrarilewham01right.webp',
+    )
+  })
+
+  it("uses 2024's own folder names", () => {
+    expect(seasonPhoto('yuktsu01', 'rb', 2024, 40)).toContain('/2024/rb/yuktsu01/2024rbyuktsu01right.webp')
+    expect(seasonPhoto('olibea01', 'haas', 2026, 40)).toContain('/2026/haasf1team/olibea01/')
+  })
+
+  it('has nothing before 2024 or for teams without a folder', () => {
+    expect(seasonPhoto('lewham01', 'mercedes', 2023, 40)).toBeNull()
+    expect(seasonPhoto('sebvet01', 'racing_point', 2026, 40)).toBeNull()
+  })
+
+  it('asks for a bigger image for big circles', () => {
+    expect(seasonPhoto('lewham01', 'ferrari', 2026, 112)).toContain('w_224,h_224')
+    expect(seasonPhoto('lewham01', 'ferrari', 2026, 28)).toContain('w_96,h_96')
   })
 })

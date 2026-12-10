@@ -127,7 +127,7 @@ function StandingsTable({ rows, kind, favourite, year }) {
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
                     {kind === 'drivers' ? (
-                      <DriverPhoto code={row.driver.code} name={row.driver.name} teamId={row.team?.id} size={28} />
+                      <DriverPhoto code={row.driver.code} name={row.driver.name} teamId={row.team?.id} season={year} size={28} />
                     ) : (
                       <span className="flex w-16 shrink-0 justify-center">
                         <TeamLogo id={row.team.id} name={row.team.name} height={20} />

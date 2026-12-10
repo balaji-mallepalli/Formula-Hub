@@ -305,7 +305,7 @@ function ResultsTable({ rows, year }) {
                 <td className="px-4 py-3 font-semibold tabular-nums text-gray-300">{r.position}</td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
-                    <DriverPhoto code={r.driver.code} name={r.driver.name} teamId={r.team.id} size={28} />
+                    <DriverPhoto code={r.driver.code} name={r.driver.name} teamId={r.team.id} season={year} size={28} />
                     <Link to={driverPath(r.driver.id, year)} className="font-semibold hover:underline">
                       {r.driver.name}
                     </Link>

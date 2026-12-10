@@ -1,13 +1,19 @@
 import { useState } from 'react'
-import { initials, sized, useHeadshots } from '../utils/headshots'
+import { f1DriverId, initials, seasonPhoto, sized, useHeadshots } from '../utils/headshots'
 import { teamColor } from '../utils/teams'
 
-/** A driver's photo in a circle ringed in the team colour; initials when there is no photo
- *  (drivers before 2023, or when formula1.com doesn't answer). */
-export default function DriverPhoto({ code, name, teamId, size = 32, className = '' }) {
-  const url = useHeadshots()[code]
-  const [failed, setFailed] = useState(false)
-  const showPhoto = url && !failed
+/** A driver's photo in a circle ringed in the team colour. Tried in turn: the photo in that
+ *  season's team suit (2024 onwards), their latest photo from OpenF1 (2023 onwards), then
+ *  their initials. */
+export default function DriverPhoto({ code, name, teamId, season, size = 32, className = '' }) {
+  const oldUrl = useHeadshots()[code]
+  const sources = [
+    seasonPhoto(f1DriverId(oldUrl, name), teamId, Number(season), size),
+    oldUrl && sized(oldUrl, size),
+  ].filter(Boolean)
+  const [failed, setFailed] = useState([]) // sources that didn't load
+  const src = sources.find((s) => !failed.includes(s))
+  const showPhoto = !!src
   return (
     <span
       className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-f1-dark ring-2 ${className}`}
@@ -15,13 +21,14 @@ export default function DriverPhoto({ code, name, teamId, size = 32, className =
     >
       {showPhoto ? (
         <img
-          src={sized(url, size)}
+          key={src}
+          src={src}
           alt={name ?? code}
           width={size}
           height={size}
           loading="lazy"
           referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
+          onError={() => setFailed((f) => [...f, src])}
           className="h-full w-full object-cover object-top"
         />
       ) : (

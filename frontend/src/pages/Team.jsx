@@ -122,7 +122,7 @@ function SeasonView({ teamId, season, color, progress, progressError }) {
                   <span className="w-7 text-right font-black italic tabular-nums" style={{ color }}>
                     {d.driver.number}
                   </span>
-                  <DriverPhoto code={d.driver.code} name={d.driver.name} teamId={teamId} size={36} />
+                  <DriverPhoto code={d.driver.code} name={d.driver.name} teamId={teamId} season={season.season} size={36} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{d.driver.name}</span>
                     <span className="text-xs text-gray-400">

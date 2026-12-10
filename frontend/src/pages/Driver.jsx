@@ -34,7 +34,7 @@ export default function Driver() {
 
   return (
     <div>
-      <DriverHeader driver={driver} team={team} color={color} />
+      <DriverHeader driver={driver} team={team} color={color} season={year} />
 
       <section className="mt-8 rounded-lg border border-f1-line bg-f1-panel p-5">
         <h2 className="mb-5 font-semibold">Career</h2>
@@ -98,10 +98,10 @@ export default function Driver() {
   )
 }
 
-function DriverHeader({ driver, team, color }) {
+function DriverHeader({ driver, team, color, season }) {
   return (
     <header className="flex flex-wrap items-end gap-5">
-      <DriverPhoto code={driver.code} name={driver.name} teamId={team?.id} size={112} />
+      <DriverPhoto code={driver.code} name={driver.name} teamId={team?.id} season={season} size={112} />
       {driver.number && (
         <span
           className="text-7xl leading-[0.8] font-black italic tabular-nums sm:text-8xl"

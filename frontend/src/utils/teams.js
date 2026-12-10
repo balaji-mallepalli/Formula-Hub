@@ -45,6 +45,30 @@ const LOGOS = {
   sauber: ['2024', 'kicksauber', 'logo'], // only in 2024's folder
 }
 
+// formula1.com's folder of driver photos for each team, from 2024 (no such photos before).
+// The photos show that season's race suit, so a driver who changed team looks right.
+const PHOTO_FOLDERS = {
+  mercedes: 'mercedes',
+  ferrari: 'ferrari',
+  red_bull: 'redbullracing',
+  mclaren: 'mclaren',
+  aston_martin: 'astonmartin',
+  alpine: 'alpine',
+  williams: 'williams',
+  rb: 'racingbulls',
+  haas: 'haasf1team',
+  sauber: 'kicksauber',
+  audi: 'audi',
+  cadillac: 'cadillac',
+}
+const PHOTO_FOLDERS_2024 = { rb: 'rb', haas: 'haas' }
+export const FIRST_PHOTO_SEASON = 2024
+
+export function photoFolder(teamId, season) {
+  if (!(season >= FIRST_PHOTO_SEASON)) return null
+  return (season === 2024 && PHOTO_FOLDERS_2024[teamId]) || PHOTO_FOLDERS[teamId] || null
+}
+
 export function teamLogo(teamId) {
   const logo = LOGOS[teamId]
   if (!logo) return null

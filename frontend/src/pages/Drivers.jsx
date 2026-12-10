@@ -81,7 +81,7 @@ export default function Drivers() {
                         <span className="w-7 text-right font-black italic tabular-nums" style={{ color }}>
                           {d.driver.number}
                         </span>
-                        <DriverPhoto code={d.driver.code} name={d.driver.name} teamId={t.team.id} size={40} />
+                        <DriverPhoto code={d.driver.code} name={d.driver.name} teamId={t.team.id} season={shown.season} size={40} />
                         <span className="min-w-0 flex-1 truncate">
                           <span className="font-semibold">{d.driver.name}</span>
                           <span className="ml-2 text-sm text-gray-400">{d.driver.code}</span>
