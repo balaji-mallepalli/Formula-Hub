@@ -18,7 +18,7 @@ from app.config import STATIC_DIR  # noqa: E402
 from app import jolpica  # noqa: E402
 from app.db import init_db  # noqa: E402
 from app.routers import (  # noqa: E402
-    auth, calendar, chat, chats, drivers, home, predictions, replay, results, standings, strategy, teams,
+    auth, calendar, chat, chats, drivers, events, home, predictions, replay, results, standings, strategy, teams,
     telemetry,
 )
 
@@ -59,6 +59,7 @@ app.include_router(predictions.router)
 app.include_router(chats.router)
 app.include_router(drivers.router)
 app.include_router(teams.router)
+app.include_router(events.router)
 
 
 # Accounts, predictions and saved chats live in Postgres. If it isn't running,

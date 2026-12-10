@@ -94,6 +94,7 @@ export const getTeamSeason = (id, year) => request(`/teams/${id}/season/${year}`
 export const getResults = (year, round) => request(`/results/${year}/${round}`)
 export const getStrategy = (year, round) => request(`/strategy/${year}/${round}`)
 export const getReplay = (year, round) => request(`/replay/${year}/${round}`)
+export const getRaceEvents = (year, round) => request(`/events/${year}/${round}`)
 
 // session: "qualifying" | "sprint_qualifying" | "sprint" | "race"
 export const getSessionLaps = (year, round, session) =>

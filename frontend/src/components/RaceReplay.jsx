@@ -1,7 +1,7 @@
-import { Flag } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { teamColor } from '../utils/teams'
 import { compound } from '../utils/tyres'
+import { EventLine } from './RaceEvents'
 import ReplayTrackMap from './ReplayTrackMap'
 
 const ROW = 36 // px per leaderboard row; rows slide by multiples of this
@@ -23,7 +23,8 @@ function trackStatus(laps) {
     for (const raw of frame.events) {
       const msg = raw.toUpperCase()
       if (msg.includes('RED FLAG')) current = status = 'RED'
-      else if (msg.includes('VIRTUAL SAFETY CAR DEPLOYED')) current = status = 'VSC'
+      // Older seasons write it out; since 2025-26 race control says "VSC DEPLOYED"
+      else if (msg.includes('VIRTUAL SAFETY CAR DEPLOYED') || msg.includes('VSC DEPLOYED')) current = status = 'VSC'
       else if (msg.includes('VSC ENDING') || msg.includes('VIRTUAL SAFETY CAR ENDING')) {
         current = 'VSC'
         status = null // green again from the next lap
@@ -76,10 +77,24 @@ function TyreDot({ name, age }) {
   )
 }
 
-function Timeline({ laps, statuses, index, onChange }) {
+// Stewards' decisions and retirements get a tick above the lap bar
+const MARKED = new Set(['penalty', 'disqualified', 'after_race', 'retired', 'did_not_start'])
+
+function Timeline({ laps, statuses, events, drivers, index, onChange }) {
   const total = laps.length
+  const marks = events.filter((e) => MARKED.has(e.kind))
   return (
     <div>
+      <div className="relative h-2" aria-hidden="true">
+        {marks.map((e, i) => (
+          <span
+            key={i}
+            title={`Lap ${e.lap}: ${e.cars.map((c) => drivers[c]?.code).filter(Boolean).join(', ')} ${e.text}`}
+            className={`absolute bottom-0 h-2 w-0.5 rounded-full ${e.kind === 'penalty' || e.kind === 'disqualified' ? 'bg-red-400' : 'bg-gray-400'}`}
+            style={{ left: `${((e.lap - 0.5) / total) * 100}%` }}
+          />
+        ))}
+      </div>
       <input
         type="range"
         min={0}
@@ -106,9 +121,11 @@ function Timeline({ laps, statuses, index, onChange }) {
   )
 }
 
-export default function RaceReplay({ data }) {
+export default function RaceReplay({ data, startLap = null }) {
   const { laps, drivers } = data
-  const [index, setIndex] = useState(0)
+  const events = data.events ?? []
+  // ?lap=N (from the race events timeline) opens the replay at that lap
+  const [index, setIndex] = useState(() => Math.max(0, laps.findIndex((f) => f.lap === startLap)))
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState(SPEEDS[2]) // 1×
   const [focus, setFocus] = useState(null) // car highlighted on both the map and the board
@@ -184,16 +201,16 @@ export default function RaceReplay({ data }) {
         )}
       </div>
 
-      <Timeline laps={laps} statuses={statuses} index={index} onChange={seek} />
+      <Timeline laps={laps} statuses={statuses} events={events} drivers={drivers} index={index} onChange={seek} />
 
-      {/* Race control messages from this lap */}
-      <div className="mt-3 min-h-6 text-xs text-yellow-300">
-        {frame.events.map((e) => (
-          <p key={e} className="flex items-center gap-2">
-            <Flag size={14} strokeWidth={1.75} aria-hidden="true" /> {e}
-          </p>
-        ))}
-      </div>
+      {/* What happened on this lap: Safety Car, investigations, penalties, retirements */}
+      <ul className="mt-2 min-h-10">
+        {events
+          .filter((e) => e.lap === frame.lap)
+          .map((e, i) => (
+            <EventLine key={i} event={e} drivers={drivers} year={data.season} />
+          ))}
+      </ul>
 
       <div className="mt-2 grid gap-6 lg:grid-cols-5">
         {data.track && (

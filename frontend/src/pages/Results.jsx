@@ -1,11 +1,13 @@
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { getReplay, getResults, getSeason, getSessionLaps, getStrategy, getTelemetry } from '../api'
+import { getRaceEvents, getReplay, getResults, getSeason, getSessionLaps, getStrategy, getTelemetry } from '../api'
+import RaceEvents, { CarChips, EventIcon } from '../components/RaceEvents'
 import RaceReplay from '../components/RaceReplay'
 import SeasonSelect from '../components/SeasonSelect'
 import Status from '../components/Status'
 import StrategyChart from '../components/StrategyChart'
 import TelemetryCompare from '../components/TelemetryCompare'
 import { driverPath, teamPath } from '../utils/links'
+import { stewardsNotes } from '../utils/raceEvents'
 import { teamColor } from '../utils/teams'
 import { CURRENT_YEAR, formatDay, formatLapTime, isPast } from '../utils/time'
 import { useKeyedFetch } from '../utils/useKeyedFetch'
@@ -16,7 +18,7 @@ export default function Results() {
   const year = Number(params.year ?? CURRENT_YEAR)
   const round = params.round ?? 'last' // no round in the URL = latest race
   const [search] = useSearchParams()
-  const view = ['strategy', 'replay', 'h2h'].includes(search.get('view')) ? search.get('view') : 'classification'
+  const view = ['events', 'strategy', 'replay', 'h2h'].includes(search.get('view')) ? search.get('view') : 'classification'
   const query = view === 'classification' ? '' : `?view=${view}` // keep the tab when changing race
 
   const season = useKeyedFetch(year, () => getSeason(year))
@@ -58,6 +60,7 @@ export default function Results() {
         <div className="mb-4 flex w-fit max-w-full overflow-x-auto rounded [scrollbar-width:none] border border-f1-line bg-f1-panel p-1">
           {[
             ['classification', 'Classification', ''],
+            ['events', 'Race events', '?view=events'],
             ['strategy', 'Tyre strategy', '?view=strategy'],
             ['replay', 'Race replay', '?view=replay'],
             ['h2h', 'Head-to-head', '?view=h2h'],
@@ -77,15 +80,20 @@ export default function Results() {
 
       {!result.data ? (
         <Status loading={result.loading} error={result.error} />
+      ) : view === 'events' ? (
+        <EventsTab year={year} round={result.data.round} />
       ) : view === 'strategy' ? (
         // Uses the resolved round number ("last" -> 22)
         <StrategyTab year={year} round={result.data.round} />
       ) : view === 'replay' ? (
-        <ReplayTab year={year} round={result.data.round} />
+        <ReplayTab year={year} round={result.data.round} lap={Number(search.get('lap')) || null} />
       ) : view === 'h2h' ? (
         <HeadToHeadTab year={year} round={result.data.round} />
       ) : (
-        <ResultsTable rows={result.data.results} year={year} />
+        <>
+          <ResultsTable rows={result.data.results} year={year} />
+          <StewardsNotes year={year} round={result.data.round} />
+        </>
       )}
     </div>
   )
@@ -100,11 +108,61 @@ function StrategyTab({ year, round }) {
   )
 }
 
-function ReplayTab({ year, round }) {
+function EventsTab({ year, round }) {
+  const events = useKeyedFetch(`${year}/${round}`, () => getRaceEvents(year, round))
+  return events.data ? (
+    <RaceEvents key={`${year}/${round}`} data={events.data} year={year} />
+  ) : (
+    <Status loading={events.loading} error={events.error} />
+  )
+}
+
+// Penalties and investigations from race control, under the classification. Loads on its
+// own and stays hidden without OpenF1 data (before 2023), so the table never waits for it.
+function StewardsNotes({ year, round }) {
+  const events = useKeyedFetch(`${year}/${round}`, () => getRaceEvents(year, round))
+  const notes = events.data ? stewardsNotes(events.data.events) : []
+  if (!notes.length) return null
+  return (
+    <section className="mt-4 rounded-lg border border-f1-line bg-f1-panel p-4 md:p-5">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4">
+        <h2 className="font-semibold">Stewards&apos; notes</h2>
+        <Link
+          to={`/results/${year}/${round}?view=events`}
+          className="text-sm text-gray-400 transition-colors hover:text-white"
+        >
+          All race events
+        </Link>
+      </div>
+      <ul className="divide-y divide-f1-line">
+        {notes.map((n, i) => (
+          <li key={i} className="flex items-start gap-3 py-2 text-sm">
+            <span className="mt-0.5">
+              <EventIcon kind={n.kind} />
+            </span>
+            <p className="min-w-0">
+              <span className="mr-2 inline-flex gap-2">
+                <CarChips cars={n.cars} drivers={events.data.drivers} year={year} />
+              </span>
+              <span className="text-gray-300">{n.text}</span>
+              <span className="text-gray-500">
+                {' '}
+                (lap {n.lap}
+                {n.servedLap ? `, served on lap ${n.servedLap}` : ''})
+              </span>
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function ReplayTab({ year, round, lap }) {
   const replay = useKeyedFetch(`${year}/${round}`, () => getReplay(year, round))
   return replay.data ? (
-    // key: start from lap 1 again when the race changes
-    <RaceReplay key={`${year}/${round}`} data={replay.data} />
+    // key: start again when the race or the requested lap changes
+    <RaceReplay key={`${year}/${round}/${lap}`} data={replay.data} startLap={lap} />
   ) : (
     <Status loading={replay.loading} error={replay.error} />
   )

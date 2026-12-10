@@ -21,7 +21,7 @@ from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Path
 
-from app import openf1
+from app import openf1, race_events
 from app.routers.results import race_results
 from app.routers.strategy import _find_session_key
 
@@ -258,4 +258,8 @@ async def race_replay(
         "laps": frames,
         "track": track,
         "timelines": timelines,
+        # Penalties, investigations, retirements etc., for markers on the lap bar
+        "events": [
+            e for e in race_events.build(messages, pits, result["results"]) if e["group"] in race_events.KEY_GROUPS
+        ],
     }
